@@ -12,33 +12,27 @@ class AppearanceScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Appearance')),
-      body: ListView(
-        children: [
-          RadioListTile<ThemeMode>(
-            title: const Text('System'),
-            value: ThemeMode.system,
-            groupValue: themeMode,
-            onChanged: (v) {
-              if (v != null) ref.read(themeModeProvider.notifier).setMode(v);
-            },
-          ),
-          RadioListTile<ThemeMode>(
-            title: const Text('Light'),
-            value: ThemeMode.light,
-            groupValue: themeMode,
-            onChanged: (v) {
-              if (v != null) ref.read(themeModeProvider.notifier).setMode(v);
-            },
-          ),
-          RadioListTile<ThemeMode>(
-            title: const Text('Dark'),
-            value: ThemeMode.dark,
-            groupValue: themeMode,
-            onChanged: (v) {
-              if (v != null) ref.read(themeModeProvider.notifier).setMode(v);
-            },
-          ),
-        ],
+      body: RadioGroup<ThemeMode>(
+        groupValue: themeMode,
+        onChanged: (v) {
+          if (v != null) ref.read(themeModeProvider.notifier).setMode(v);
+        },
+        child: ListView(
+          children: [
+            const RadioListTile<ThemeMode>(
+              title: Text('System'),
+              value: ThemeMode.system,
+            ),
+            const RadioListTile<ThemeMode>(
+              title: Text('Light'),
+              value: ThemeMode.light,
+            ),
+            const RadioListTile<ThemeMode>(
+              title: Text('Dark'),
+              value: ThemeMode.dark,
+            ),
+          ],
+        ),
       ),
     );
   }

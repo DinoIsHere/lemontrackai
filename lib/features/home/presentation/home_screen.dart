@@ -12,7 +12,6 @@ import '../../../shared/widgets/lemon_drawer.dart';
 import 'widgets/aurora_effect.dart';
 import 'widgets/schedule_widget.dart';
 import 'widgets/suggestion_chips.dart';
-import 'widgets/welcome_header.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -31,7 +30,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
 
   late AnimationController _introController;
   late Animation<double> _logoMoveAnimation;
-  late Animation<double> _textMoveAnimation;
   late Animation<double> _fadeAnimation;
 
   @override
@@ -47,11 +45,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     );
 
     _logoMoveAnimation = CurvedAnimation(
-      parent: _introController,
-      curve: Curves.easeOutCubic,
-    );
-
-    _textMoveAnimation = CurvedAnimation(
       parent: _introController,
       curve: Curves.easeOutCubic,
     );
@@ -126,7 +119,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     final name = ref.watch(userNameProvider);
     final theme = Theme.of(context);
     final greeting = greetingForHour(DateTime.now().hour);
-    final size = MediaQuery.of(context).size;
 
     return Scaffold(
       drawer: const LemonDrawer(),

@@ -31,7 +31,7 @@ class SuggestionChips extends StatelessWidget {
             Divider(
               height: 1,
               thickness: 1,
-              color: theme.colorScheme.outlineVariant.withOpacity(0.5),
+              color: theme.colorScheme.outlineVariant.withValues(alpha: 0.5),
             ),
         ],
       ],

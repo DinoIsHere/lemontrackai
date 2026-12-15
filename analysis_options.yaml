@@ -4,4 +4,5 @@ analyzer:
     - android/**
     - ios/**
     - web/**
+    - lib/core/database/schemas/*.g.dart
 include: package:flutter_lints/flutter.yaml

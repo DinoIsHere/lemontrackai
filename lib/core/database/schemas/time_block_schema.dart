@@ -47,7 +47,7 @@ class TimeBlockIsar {
       ..end = block.end
       ..description = block.description
       ..linkedTaskId = block.linkedTaskId
-      ..colorValue = block.color?.value
+      ..colorValue = block.color?.toARGB32()
       ..isFocus = block.isFocus;
     return model;
   }

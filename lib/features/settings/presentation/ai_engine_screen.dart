@@ -89,9 +89,18 @@ class _AiEngineScreenState extends ConsumerState<AiEngineScreen> {
             items: const [
               DropdownMenuItem(value: AiProvider.openAi, child: Text('OpenAI')),
               DropdownMenuItem(value: AiProvider.claude, child: Text('Claude')),
-              DropdownMenuItem(value: AiProvider.openRouter, child: Text('OpenRouter')),
-              DropdownMenuItem(value: AiProvider.custom, child: Text('Custom (OpenAI-compatible)')),
-              DropdownMenuItem(value: AiProvider.ollama, child: Text('Ollama (Local)')),
+              DropdownMenuItem(
+                value: AiProvider.openRouter,
+                child: Text('OpenRouter'),
+              ),
+              DropdownMenuItem(
+                value: AiProvider.custom,
+                child: Text('Custom (OpenAI-compatible)'),
+              ),
+              DropdownMenuItem(
+                value: AiProvider.ollama,
+                child: Text('Ollama (Local)'),
+              ),
             ],
             onChanged: (v) {
               if (v != null) {
@@ -103,7 +112,10 @@ class _AiEngineScreenState extends ConsumerState<AiEngineScreen> {
           ),
           const SizedBox(height: 16),
           if (config.provider == AiProvider.openAi) ...[
-            Text('OpenAI API Key', style: Theme.of(context).textTheme.titleMedium),
+            Text(
+              'OpenAI API Key',
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
             const SizedBox(height: 8),
             TextField(
               controller: _openAiKey,
@@ -113,11 +125,19 @@ class _AiEngineScreenState extends ConsumerState<AiEngineScreen> {
             ),
             const SizedBox(height: 12),
             DropdownButtonFormField<String>(
-              initialValue: _models.contains(config.openAiModel) ? config.openAiModel : (config.openAiModel.isNotEmpty ? config.openAiModel : null),
+              initialValue: _models.contains(config.openAiModel)
+                  ? config.openAiModel
+                  : (config.openAiModel.isNotEmpty ? config.openAiModel : null),
               items: [
-                if (config.openAiModel.isNotEmpty && !_models.contains(config.openAiModel))
-                  DropdownMenuItem(value: config.openAiModel, child: Text(config.openAiModel)),
-                ..._models.map((m) => DropdownMenuItem(value: m, child: Text(m))),
+                if (config.openAiModel.isNotEmpty &&
+                    !_models.contains(config.openAiModel))
+                  DropdownMenuItem(
+                    value: config.openAiModel,
+                    child: Text(config.openAiModel),
+                  ),
+                ..._models.map(
+                  (m) => DropdownMenuItem(value: m, child: Text(m)),
+                ),
               ],
               onChanged: (v) {
                 if (v != null) notifier.setOpenAiModel(v);
@@ -129,7 +149,10 @@ class _AiEngineScreenState extends ConsumerState<AiEngineScreen> {
             ),
           ],
           if (config.provider == AiProvider.claude) ...[
-            Text('Claude API Key', style: Theme.of(context).textTheme.titleMedium),
+            Text(
+              'Claude API Key',
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
             const SizedBox(height: 8),
             TextField(
               controller: _claudeKey,
@@ -148,7 +171,10 @@ class _AiEngineScreenState extends ConsumerState<AiEngineScreen> {
             ),
           ],
           if (config.provider == AiProvider.openRouter) ...[
-            Text('OpenRouter API Key', style: Theme.of(context).textTheme.titleMedium),
+            Text(
+              'OpenRouter API Key',
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
             const SizedBox(height: 8),
             TextField(
               controller: _openRouterKey,
@@ -158,11 +184,21 @@ class _AiEngineScreenState extends ConsumerState<AiEngineScreen> {
             ),
             const SizedBox(height: 12),
             DropdownButtonFormField<String>(
-              initialValue: _models.contains(config.openRouterModel) ? config.openRouterModel : (config.openRouterModel.isNotEmpty ? config.openRouterModel : null),
+              initialValue: _models.contains(config.openRouterModel)
+                  ? config.openRouterModel
+                  : (config.openRouterModel.isNotEmpty
+                        ? config.openRouterModel
+                        : null),
               items: [
-                if (config.openRouterModel.isNotEmpty && !_models.contains(config.openRouterModel))
-                  DropdownMenuItem(value: config.openRouterModel, child: Text(config.openRouterModel)),
-                ..._models.map((m) => DropdownMenuItem(value: m, child: Text(m))),
+                if (config.openRouterModel.isNotEmpty &&
+                    !_models.contains(config.openRouterModel))
+                  DropdownMenuItem(
+                    value: config.openRouterModel,
+                    child: Text(config.openRouterModel),
+                  ),
+                ..._models.map(
+                  (m) => DropdownMenuItem(value: m, child: Text(m)),
+                ),
               ],
               onChanged: (v) {
                 if (v != null) notifier.setOpenRouterModel(v);
@@ -185,7 +221,10 @@ class _AiEngineScreenState extends ConsumerState<AiEngineScreen> {
               onChanged: notifier.setCustomBaseUrl,
             ),
             const SizedBox(height: 12),
-            Text('API Key (optional)', style: Theme.of(context).textTheme.titleMedium),
+            Text(
+              'API Key (optional)',
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
             const SizedBox(height: 8),
             TextField(
               controller: _customApiKey,
@@ -195,11 +234,19 @@ class _AiEngineScreenState extends ConsumerState<AiEngineScreen> {
             ),
             const SizedBox(height: 12),
             DropdownButtonFormField<String>(
-              initialValue: _models.contains(config.customModel) ? config.customModel : (config.customModel.isNotEmpty ? config.customModel : null),
+              initialValue: _models.contains(config.customModel)
+                  ? config.customModel
+                  : (config.customModel.isNotEmpty ? config.customModel : null),
               items: [
-                if (config.customModel.isNotEmpty && !_models.contains(config.customModel))
-                  DropdownMenuItem(value: config.customModel, child: Text(config.customModel)),
-                ..._models.map((m) => DropdownMenuItem(value: m, child: Text(m))),
+                if (config.customModel.isNotEmpty &&
+                    !_models.contains(config.customModel))
+                  DropdownMenuItem(
+                    value: config.customModel,
+                    child: Text(config.customModel),
+                  ),
+                ..._models.map(
+                  (m) => DropdownMenuItem(value: m, child: Text(m)),
+                ),
               ],
               onChanged: (v) {
                 if (v != null) notifier.setCustomModel(v);
@@ -211,7 +258,10 @@ class _AiEngineScreenState extends ConsumerState<AiEngineScreen> {
             ),
           ],
           if (config.provider == AiProvider.ollama) ...[
-            Text('Ollama Base URL', style: Theme.of(context).textTheme.titleMedium),
+            Text(
+              'Ollama Base URL',
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
             const SizedBox(height: 8),
             TextField(
               controller: _ollamaUrl,
@@ -220,11 +270,19 @@ class _AiEngineScreenState extends ConsumerState<AiEngineScreen> {
             ),
             const SizedBox(height: 12),
             DropdownButtonFormField<String>(
-              initialValue: _models.contains(config.ollamaModel) ? config.ollamaModel : (config.ollamaModel.isNotEmpty ? config.ollamaModel : null),
+              initialValue: _models.contains(config.ollamaModel)
+                  ? config.ollamaModel
+                  : (config.ollamaModel.isNotEmpty ? config.ollamaModel : null),
               items: [
-                if (config.ollamaModel.isNotEmpty && !_models.contains(config.ollamaModel))
-                  DropdownMenuItem(value: config.ollamaModel, child: Text(config.ollamaModel)),
-                ..._models.map((m) => DropdownMenuItem(value: m, child: Text(m))),
+                if (config.ollamaModel.isNotEmpty &&
+                    !_models.contains(config.ollamaModel))
+                  DropdownMenuItem(
+                    value: config.ollamaModel,
+                    child: Text(config.ollamaModel),
+                  ),
+                ..._models.map(
+                  (m) => DropdownMenuItem(value: m, child: Text(m)),
+                ),
               ],
               onChanged: (v) {
                 if (v != null) notifier.setOllamaModel(v);

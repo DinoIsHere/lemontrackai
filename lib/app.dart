@@ -32,21 +32,21 @@ class LemonApp extends ConsumerWidget {
         darkTheme: GeminiTheme.materialDark(),
         initialRoute: '/',
         routes: {
-        '/': (_) => const HomeScreen(),
-        '/chat': (ctx) {
-          final id = ModalRoute.of(ctx)!.settings.arguments as String;
-          return ChatScreen(threadId: id);
-        },
-        '/schedule': (_) => const ScheduleScreen(),
-        '/timeblock': (_) => const TimeBlockScreen(),
-        '/kanban': (_) => const KanbanBoardScreen(),
-        '/settings': (_) => const SettingsScreen(),
-        '/settings/profile': (_) => const ProfileScreen(),
-        '/settings/notifications': (_) => const NotificationsScreen(),
-        '/settings/appearance': (_) => const AppearanceScreen(),
-        '/settings/skills': (_) => const SkillsScreen(),
-        '/settings/ai-engine': (_) => const AiEngineScreen(),
-        '/settings/data': (_) => const DataScreen(),
+          '/': (_) => const HomeScreen(),
+          '/chat': (ctx) {
+            final id = ModalRoute.of(ctx)!.settings.arguments as String;
+            return ChatScreen(threadId: id);
+          },
+          '/schedule': (_) => const ScheduleScreen(),
+          '/timeblock': (_) => const TimeBlockScreen(),
+          '/kanban': (_) => const KanbanBoardScreen(),
+          '/settings': (_) => const SettingsScreen(),
+          '/settings/profile': (_) => const ProfileScreen(),
+          '/settings/notifications': (_) => const NotificationsScreen(),
+          '/settings/appearance': (_) => const AppearanceScreen(),
+          '/settings/skills': (_) => const SkillsScreen(),
+          '/settings/ai-engine': (_) => const AiEngineScreen(),
+          '/settings/data': (_) => const DataScreen(),
         },
       ),
     );

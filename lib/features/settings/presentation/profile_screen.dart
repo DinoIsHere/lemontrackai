@@ -13,7 +13,8 @@ class ProfileScreen extends ConsumerWidget {
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
-        title: const Text('Profile')),
+        title: const Text('Profile'),
+      ),
       body: ListView(
         children: [
           ListTile(
@@ -35,7 +36,10 @@ class ProfileScreen extends ConsumerWidget {
         title: const Text('Your name'),
         content: TextField(controller: controller, autofocus: true),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cancel'),
+          ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, controller.text),
             child: const Text('Save'),

@@ -15,7 +15,8 @@ class NotificationsScreen extends ConsumerWidget {
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
-        title: const Text('Notifications')),
+        title: const Text('Notifications'),
+      ),
       body: ListView(
         children: [
           SwitchListTile(

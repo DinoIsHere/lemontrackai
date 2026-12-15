@@ -14,7 +14,8 @@ class AppearanceScreen extends ConsumerWidget {
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
-        title: const Text('Appearance')),
+        title: const Text('Appearance'),
+      ),
       body: RadioGroup<ThemeMode>(
         groupValue: themeMode,
         onChanged: (v) {

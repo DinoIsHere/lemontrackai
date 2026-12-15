@@ -15,10 +15,22 @@ class SettingsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final items = [
       _SettingsItem(Icons.person_outline, 'Profile', const ProfileScreen()),
-      _SettingsItem(Icons.notifications_outlined, 'Notifications', const NotificationsScreen()),
-      _SettingsItem(Icons.palette_outlined, 'Appearance', const AppearanceScreen()),
+      _SettingsItem(
+        Icons.notifications_outlined,
+        'Notifications',
+        const NotificationsScreen(),
+      ),
+      _SettingsItem(
+        Icons.palette_outlined,
+        'Appearance',
+        const AppearanceScreen(),
+      ),
       _SettingsItem(Icons.extension_outlined, 'Skills', const SkillsScreen()),
-      _SettingsItem(Icons.smart_toy_outlined, 'AI Engine', const AiEngineScreen()),
+      _SettingsItem(
+        Icons.smart_toy_outlined,
+        'AI Engine',
+        const AiEngineScreen(),
+      ),
       _SettingsItem(Icons.storage_outlined, 'Data', const DataScreen()),
     ];
 
@@ -38,9 +50,9 @@ class SettingsScreen extends StatelessWidget {
             child: AstryxCard(
               variant: AstryxCardVariant.standard,
               onPressed: () {
-                Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => item.screen),
-                );
+                Navigator.of(
+                  context,
+                ).push(MaterialPageRoute(builder: (_) => item.screen));
               },
               padding: AstryxSpacingToken.spacing4,
               child: Row(
@@ -51,8 +63,9 @@ class SettingsScreen extends StatelessWidget {
                   Icon(
                     Icons.chevron_right,
                     size: 20,
-                    color: AstryxTheme.of(context)
-                        .color(AstryxColorToken.textSecondary),
+                    color: AstryxTheme.of(
+                      context,
+                    ).color(AstryxColorToken.textSecondary),
                   ),
                 ],
               ),

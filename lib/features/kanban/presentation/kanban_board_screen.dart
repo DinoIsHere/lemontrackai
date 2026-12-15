@@ -1,3 +1,4 @@
+import 'package:astryx_ui/astryx_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -36,11 +37,14 @@ class _KanbanBoardScreenState extends ConsumerState<KanbanBoardScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final astryx = AstryxTheme.of(context);
     final controller = ref.watch(kanbanControllerProvider);
 
     return Scaffold(
       appBar: AppBar(
         title: const Text('Kanban'),
+        backgroundColor: Colors.transparent,
+        elevation: 0,
       ),
       floatingActionButton: FloatingActionButton(
         onPressed: () => _openEditor(),
@@ -59,8 +63,11 @@ class _KanbanBoardScreenState extends ConsumerState<KanbanBoardScreen> {
 
           Widget buildColumn(String title, List<KanbanCard> list, KanbanStatus status) {
             return Expanded(
-              child: Card(
-                margin: const EdgeInsets.all(8),
+              child: Padding(
+                padding: const EdgeInsets.all(8),
+                child: AstryxCard(
+                  variant: AstryxCardVariant.transparent,
+                  padding: AstryxSpacingToken.spacing0,
                 child: Column(
                   children: [
                     Padding(
@@ -69,37 +76,75 @@ class _KanbanBoardScreenState extends ConsumerState<KanbanBoardScreen> {
                         children: [
                           Text(
                             title,
-                            style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+                            style: astryx.headingStyle(5).copyWith(
+                              color: astryx.color(AstryxColorToken.textPrimary),
+                            ),
                           ),
                           const Spacer(),
-                          Text('${list.length}', style: theme.textTheme.bodySmall),
+                          Text(
+                            '${list.length}',
+                            style: astryx.textStyle(AstryxTypeRole.body).copyWith(
+                              color: astryx.color(AstryxColorToken.textSecondary),
+                            ),
+                          ),
                         ],
                       ),
                     ),
-                    const Divider(height: 1),
+                    Divider(
+                      height: 1,
+                      color: astryx.color(AstryxColorToken.border).withValues(alpha: 0.4),
+                    ),
                     Expanded(
                       child: ListView.builder(
                         padding: const EdgeInsets.all(8),
                         itemCount: list.length,
                         itemBuilder: (context, i) {
                           final card = list[i];
-                          return Card(
-                            margin: const EdgeInsets.only(bottom: 8),
-                            child: ListTile(
-                              title: Text(card.title),
-                              subtitle: card.description != null && card.description!.isNotEmpty
-                                  ? Text(card.description!)
-                                  : null,
-                              onTap: () => _openEditor(card: card),
-                              trailing: PopupMenuButton<KanbanStatus>(
-                                onSelected: (s) => _moveCard(card, s),
-                                itemBuilder: (context) => [
-                                  if (status != KanbanStatus.todo)
-                                    const PopupMenuItem(value: KanbanStatus.todo, child: Text('Move to To do')),
-                                  if (status != KanbanStatus.inProgress)
-                                    const PopupMenuItem(value: KanbanStatus.inProgress, child: Text('Move to In progress')),
-                                  if (status != KanbanStatus.done)
-                                    const PopupMenuItem(value: KanbanStatus.done, child: Text('Move to Done')),
+                          return Padding(
+                            padding: const EdgeInsets.only(bottom: 8),
+                            child: AstryxCard(
+                              variant: AstryxCardVariant.standard,
+                              onPressed: () => _openEditor(card: card),
+                              padding: AstryxSpacingToken.spacing4,
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          card.title,
+                                          style: theme.textTheme.bodyMedium?.copyWith(
+                                            fontWeight: FontWeight.w600,
+                                            color: astryx.color(AstryxColorToken.textPrimary),
+                                          ),
+                                        ),
+                                        if (card.description != null && card.description!.isNotEmpty)
+                                          Padding(
+                                            padding: const EdgeInsets.only(top: 4),
+                                            child: Text(
+                                              card.description!,
+                                              style: theme.textTheme.bodySmall?.copyWith(
+                                                color: astryx.color(AstryxColorToken.textSecondary),
+                                              ),
+                                            ),
+                                          ),
+                                      ],
+                                    ),
+                                  ),
+                                  PopupMenuButton<KanbanStatus>(
+                                    onSelected: (s) => _moveCard(card, s),
+                                    iconColor: astryx.color(AstryxColorToken.textSecondary),
+                                    itemBuilder: (context) => [
+                                      if (status != KanbanStatus.todo)
+                                        const PopupMenuItem(value: KanbanStatus.todo, child: Text('Move to To do')),
+                                      if (status != KanbanStatus.inProgress)
+                                        const PopupMenuItem(value: KanbanStatus.inProgress, child: Text('Move to In progress')),
+                                      if (status != KanbanStatus.done)
+                                        const PopupMenuItem(value: KanbanStatus.done, child: Text('Move to Done')),
+                                    ],
+                                  ),
                                 ],
                               ),
                             ),
@@ -108,6 +153,7 @@ class _KanbanBoardScreenState extends ConsumerState<KanbanBoardScreen> {
                       ),
                     ),
                   ],
+                ),
                 ),
               ),
             );

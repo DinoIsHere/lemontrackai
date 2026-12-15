@@ -1,3 +1,4 @@
+import 'package:astryx_ui/astryx_ui.dart';
 import 'package:flutter/material.dart';
 
 import '../../../schedule/domain/schedule_event.dart';
@@ -20,28 +21,28 @@ class ScheduleWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Your schedule',
-              style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
-            ),
-            const SizedBox(height: 8),
-            MiniWeekCalendar(
-              selectedDay: selectedDay,
-              busyDays: busyDays,
-              onSelect: onSelect,
-            ),
-            const Divider(),
-            const SizedBox(height: 4),
-            TodayEventsList(events: events),
-          ],
-        ),
+    final astryx = AstryxTheme.of(context);
+    return AstryxCard(
+      variant: AstryxCardVariant.standard,
+      padding: AstryxSpacingToken.spacing4,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Your schedule',
+            style: astryx.headingStyle(4).copyWith(
+                  color: astryx.color(AstryxColorToken.textPrimary),
+                ),
+          ),
+          const SizedBox(height: 8),
+          MiniWeekCalendar(
+            selectedDay: selectedDay,
+            busyDays: busyDays,
+            onSelect: onSelect,
+          ),
+          const SizedBox(height: 4),
+          TodayEventsList(events: events),
+        ],
       ),
     );
   }

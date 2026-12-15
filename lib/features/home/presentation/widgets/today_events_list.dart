@@ -1,3 +1,4 @@
+import 'package:astryx_ui/astryx_ui.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../core/utils/date_utils.dart';
@@ -10,15 +11,15 @@ class TodayEventsList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final astryx = AstryxTheme.of(context);
     if (events.isEmpty) {
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 12),
         child: Text(
           'No events for this day',
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
+          style: astryx.textStyle(AstryxTypeRole.body).copyWith(
+                color: astryx.color(AstryxColorToken.textSecondary),
+              ),
         ),
       );
     }
@@ -44,14 +45,16 @@ class TodayEventsList extends StatelessWidget {
                   children: [
                     Text(
                       e.title,
-                      style: theme.textTheme.bodyMedium?.copyWith(
+                      style: astryx.textStyle(AstryxTypeRole.body).copyWith(
                         fontWeight: FontWeight.w600,
+                        color: astryx.color(AstryxColorToken.textPrimary),
                       ),
                     ),
                     Text(
                       formatTimeRange(e.start, e.end),
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
+                      style: astryx.textStyle(AstryxTypeRole.body).copyWith(
+                        fontSize: 12,
+                        color: astryx.color(AstryxColorToken.textSecondary),
                       ),
                     ),
                   ],

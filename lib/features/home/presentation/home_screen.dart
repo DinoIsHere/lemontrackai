@@ -222,17 +222,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                       ),
                                     ),
                                   const SizedBox(height: 16),
-                                  Container(
-                                    decoration: BoxDecoration(
-                                      color: theme
-                                          .colorScheme.surfaceContainerHighest,
-                                      borderRadius: BorderRadius.circular(12),
-                                    ),
-                                    child: SuggestionChips(
-                                      onTap: (label) {
-                                        _controller.text = label;
-                                      },
-                                    ),
+                                  SuggestionChips(
+                                    onTap: (label) {
+                                      _controller.text = label;
+                                    },
                                   ),
                                 ],
                               ),

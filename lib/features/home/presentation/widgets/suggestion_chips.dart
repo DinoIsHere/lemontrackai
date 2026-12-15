@@ -1,7 +1,9 @@
+import 'package:astryx_ui/astryx_ui.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../core/constants/app_constants.dart';
 
+/// Gemini-style suggestion cards rendered with Astryx surfaces.
 class SuggestionChips extends StatelessWidget {
   const SuggestionChips({super.key, required this.onTap});
 
@@ -9,30 +11,34 @@ class SuggestionChips extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final astryx = AstryxTheme.of(context);
     final suggestions = AppConstants.suggestionChips.take(3).toList();
     return Column(
       children: [
         for (int i = 0; i < suggestions.length; i++) ...[
-          InkWell(
-            onTap: () => onTap(suggestions[i]),
-            child: Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
-              child: Text(
-                suggestions[i],
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: theme.colorScheme.onSurface,
+          AstryxCard(
+            variant: AstryxCardVariant.standard,
+            onPressed: () => onTap(suggestions[i]),
+            padding: AstryxSpacingToken.spacing4,
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    suggestions[i],
+                    style: astryx.textStyle(AstryxTypeRole.body).copyWith(
+                          color: astryx.color(AstryxColorToken.textPrimary),
+                        ),
+                  ),
                 ),
-              ),
+                Icon(
+                  Icons.arrow_outward,
+                  size: 16,
+                  color: astryx.color(AstryxColorToken.textSecondary),
+                ),
+              ],
             ),
           ),
-          if (i < suggestions.length - 1)
-            Divider(
-              height: 1,
-              thickness: 1,
-              color: theme.colorScheme.outlineVariant.withValues(alpha: 0.5),
-            ),
+          if (i < suggestions.length - 1) const SizedBox(height: 8),
         ],
       ],
     );

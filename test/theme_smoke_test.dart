@@ -54,6 +54,17 @@ void main() {
     },
   );
 
+  test('editor sheets get the 28px Gemini chrome via bottomSheetTheme (Task 5)', () {
+    final material = GeminiTheme.materialDark();
+    final shape = material.bottomSheetTheme.shape;
+    expect(shape, isA<RoundedRectangleBorder>());
+    expect(
+      (shape as RoundedRectangleBorder).borderRadius,
+      const BorderRadius.vertical(top: Radius.circular(28)),
+    );
+    expect(material.bottomSheetTheme.showDragHandle, true);
+  });
+
   testWidgets('LemonApp boots under the Astryx theme scope', (tester) async {
     SharedPreferences.setMockInitialValues(<String, Object>{});
     await tester.pumpWidget(const ProviderScope(child: LemonApp()));

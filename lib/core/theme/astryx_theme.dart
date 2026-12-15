@@ -64,6 +64,15 @@ class GeminiTheme {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         iconColor: dark.color(AstryxColorToken.textSecondary),
       ),
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: dark.color(AstryxColorToken.backgroundSurface),
+        modalBackgroundColor: dark.color(AstryxColorToken.backgroundSurface),
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        ),
+        showDragHandle: true,
+        dragHandleColor: dark.color(AstryxColorToken.textSecondary),
+      ),
       colorScheme: ColorScheme.dark(
         primary: dark.color(AstryxColorToken.accent),
         onPrimary: const Color(0xFF062e6f),

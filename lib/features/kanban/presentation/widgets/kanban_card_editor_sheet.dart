@@ -5,9 +5,10 @@ import '../../domain/kanban_card.dart';
 import '../kanban_controller.dart';
 
 class KanbanCardEditorSheet extends ConsumerStatefulWidget {
-  const KanbanCardEditorSheet({super.key, this.card});
+  const KanbanCardEditorSheet({super.key, this.card, this.initialStatus});
 
   final KanbanCard? card;
+  final KanbanStatus? initialStatus;
 
   @override
   ConsumerState<KanbanCardEditorSheet> createState() => _KanbanCardEditorSheetState();
@@ -24,7 +25,7 @@ class _KanbanCardEditorSheetState extends ConsumerState<KanbanCardEditorSheet> {
     super.initState();
     _titleController = TextEditingController(text: widget.card?.title ?? '');
     _descController = TextEditingController(text: widget.card?.description ?? '');
-    _status = widget.card?.status ?? KanbanStatus.todo;
+    _status = widget.card?.status ?? widget.initialStatus ?? KanbanStatus.todo;
   }
 
   @override

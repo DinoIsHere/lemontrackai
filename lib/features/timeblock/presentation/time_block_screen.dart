@@ -1,3 +1,4 @@
+import 'package:astryx_ui/astryx_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -39,12 +40,16 @@ class _TimeBlockScreenState extends ConsumerState<TimeBlockScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final astryx = AstryxTheme.of(context);
+    final accent = astryx.color(AstryxColorToken.accent);
     final controller = ref.watch(timeBlockControllerProvider);
     final days = weekDays(_selectedDay);
 
     return Scaffold(
       appBar: AppBar(
         title: const Text('Time Blocks'),
+        backgroundColor: Colors.transparent,
+        elevation: 0,
       ),
       floatingActionButton: FloatingActionButton(
         onPressed: () => _openEditor(),
@@ -103,16 +108,18 @@ class _TimeBlockScreenState extends ConsumerState<TimeBlockScreen> {
                           height: 32,
                           alignment: Alignment.center,
                           decoration: BoxDecoration(
-                            color: selected ? theme.colorScheme.primary : Colors.transparent,
+                            color: selected ? accent : Colors.transparent,
                             shape: BoxShape.circle,
                             border: isSameDay(d, DateTime.now()) && !selected
-                                ? Border.all(color: theme.colorScheme.primary)
+                                ? Border.all(color: accent)
                                 : null,
                           ),
                           child: Text(
                             '${d.day}',
                             style: theme.textTheme.bodyMedium?.copyWith(
-                              color: selected ? theme.colorScheme.onPrimary : theme.colorScheme.onSurface,
+                              color: selected
+                                  ? astryx.color(AstryxColorToken.onAccent)
+                                  : astryx.color(AstryxColorToken.textPrimary),
                               fontWeight: FontWeight.w600,
                             ),
                           ),
@@ -136,7 +143,9 @@ class _TimeBlockScreenState extends ConsumerState<TimeBlockScreen> {
                   return Center(
                     child: Text(
                       'No time blocks for this day',
-                      style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: astryx.color(AstryxColorToken.textSecondary),
+                      ),
                     ),
                   );
                 }

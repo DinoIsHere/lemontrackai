@@ -1,3 +1,4 @@
+import 'package:astryx_ui/astryx_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -59,12 +60,16 @@ class _ScheduleScreenState extends ConsumerState<ScheduleScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final astryx = AstryxTheme.of(context);
+    final accent = astryx.color(AstryxColorToken.accent);
     final controller = ref.watch(scheduleControllerProvider);
     final days = weekDays(_selectedDay);
 
     return Scaffold(
       appBar: AppBar(
         title: const Text('Schedule'),
+        backgroundColor: Colors.transparent,
+        elevation: 0,
       ),
       floatingActionButton: FloatingActionButton(
         onPressed: () => _openEditor(),
@@ -125,16 +130,20 @@ class _ScheduleScreenState extends ConsumerState<ScheduleScreen> {
                           height: 32,
                           alignment: Alignment.center,
                           decoration: BoxDecoration(
-                            color: selected ? theme.colorScheme.primary : Colors.transparent,
+                            color: selected
+                                ? accent
+                                : Colors.transparent,
                             shape: BoxShape.circle,
                             border: isSameDay(d, DateTime.now()) && !selected
-                                ? Border.all(color: theme.colorScheme.primary)
+                                ? Border.all(color: accent)
                                 : null,
                           ),
                           child: Text(
                             '${d.day}',
                             style: theme.textTheme.bodyMedium?.copyWith(
-                              color: selected ? theme.colorScheme.onPrimary : theme.colorScheme.onSurface,
+                              color: selected
+                                  ? astryx.color(AstryxColorToken.onAccent)
+                                  : astryx.color(AstryxColorToken.textPrimary),
                               fontWeight: FontWeight.w600,
                             ),
                           ),
@@ -159,7 +168,7 @@ class _ScheduleScreenState extends ConsumerState<ScheduleScreen> {
                     child: Text(
                       'No events for this day',
                       style: theme.textTheme.bodyMedium?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
+                        color: astryx.color(AstryxColorToken.textSecondary),
                       ),
                     ),
                   );

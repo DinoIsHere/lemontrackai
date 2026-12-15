@@ -1,3 +1,4 @@
+import 'package:astryx_ui/astryx_ui.dart';
 import 'package:flutter/material.dart';
 
 class TypingIndicator extends StatefulWidget {
@@ -28,16 +29,12 @@ class _TypingIndicatorState extends State<TypingIndicator>
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final astryx = AstryxTheme.of(context);
     return Align(
       alignment: Alignment.centerLeft,
       child: Container(
-        margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        decoration: BoxDecoration(
-          color: theme.colorScheme.secondary,
-          borderRadius: BorderRadius.circular(16),
-        ),
+        margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         child: AnimatedBuilder(
           animation: _c,
           builder: (context, _) {
@@ -51,10 +48,10 @@ class _TypingIndicatorState extends State<TypingIndicator>
                   child: Opacity(
                     opacity: opacity,
                     child: Container(
-                      width: 6,
-                      height: 6,
+                      width: 7,
+                      height: 7,
                       decoration: BoxDecoration(
-                        color: theme.colorScheme.onSecondary.withValues(alpha: 0.7),
+                        color: astryx.color(AstryxColorToken.textAccent),
                         shape: BoxShape.circle,
                       ),
                     ),

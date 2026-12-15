@@ -19,6 +19,7 @@ class _KanbanCardEditorSheetState extends ConsumerState<KanbanCardEditorSheet> {
   late final TextEditingController _titleController;
   late final TextEditingController _descController;
   late KanbanStatus _status;
+  DateTime? _dueDate;
 
   @override
   void initState() {
@@ -26,6 +27,7 @@ class _KanbanCardEditorSheetState extends ConsumerState<KanbanCardEditorSheet> {
     _titleController = TextEditingController(text: widget.card?.title ?? '');
     _descController = TextEditingController(text: widget.card?.description ?? '');
     _status = widget.card?.status ?? widget.initialStatus ?? KanbanStatus.todo;
+    _dueDate = widget.card?.dueDate;
   }
 
   @override
@@ -43,6 +45,7 @@ class _KanbanCardEditorSheetState extends ConsumerState<KanbanCardEditorSheet> {
         title: _titleController.text.trim(),
         description: _descController.text.trim().isEmpty ? null : _descController.text.trim(),
         status: _status,
+        dueDate: _dueDate,
       );
     } else {
       await controller.updateCard(
@@ -50,6 +53,7 @@ class _KanbanCardEditorSheetState extends ConsumerState<KanbanCardEditorSheet> {
           title: _titleController.text.trim(),
           description: _descController.text.trim().isEmpty ? null : _descController.text.trim(),
           status: _status,
+          dueDate: _dueDate,
         ),
       );
     }
@@ -118,6 +122,24 @@ class _KanbanCardEditorSheetState extends ConsumerState<KanbanCardEditorSheet> {
                 controller: _descController,
                 decoration: const InputDecoration(labelText: 'Description (optional)'),
                 maxLines: 3,
+              ),
+              const SizedBox(height: 12),
+              OutlinedButton.icon(
+                onPressed: () async {
+                  final picked = await showDatePicker(
+                    context: context,
+                    initialDate: _dueDate ?? DateTime.now(),
+                    firstDate: DateTime.now().subtract(const Duration(days: 365)),
+                    lastDate: DateTime.now().add(const Duration(days: 365 * 2)),
+                  );
+                  if (picked != null) setState(() => _dueDate = picked);
+                },
+                icon: const Icon(Icons.event_outlined, size: 18),
+                label: Text(
+                  _dueDate == null
+                      ? 'Due date (optional)'
+                      : 'Due ${_dueDate!.day}/${_dueDate!.month}/${_dueDate!.year}',
+                ),
               ),
               const SizedBox(height: 16),
               Row(

@@ -116,6 +116,7 @@ class _DayTimelineState extends State<DayTimeline> {
     final slots = layoutDayEvents(
       widget.items.map((i) => (start: i.start, end: i.end)).toList(),
       hourHeight: widget.hourHeight,
+      day: _dayStart,
     );
 
     return Expanded(
@@ -142,6 +143,19 @@ class _DayTimelineState extends State<DayTimeline> {
                           style: astryx
                               .textStyle(AstryxTypeRole.body)
                               .copyWith(fontSize: 11, color: muted),
+                        ),
+                      ),
+                    if (_minutesNow >= 0)
+                      Positioned(
+                        top: _minutesNow / 60.0 * widget.hourHeight - 6,
+                        left: 0,
+                        right: 6,
+                        child: Text(
+                          '${_now.hour.toString().padLeft(2, '0')}:${_now.minute.toString().padLeft(2, '0')}',
+                          textAlign: TextAlign.right,
+                          style: astryx
+                              .textStyle(AstryxTypeRole.body)
+                              .copyWith(fontSize: 11, color: nowLine),
                         ),
                       ),
                   ],
@@ -230,7 +244,7 @@ class _DayTimelineState extends State<DayTimeline> {
     final laneWidth = railWidth / slot.columns;
     return Positioned(
       top: slot.top + 1,
-      height: slot.height - 2,
+      height: slot.height - 2 < 24.0 ? 24.0 : slot.height - 2,
       left: slot.column * laneWidth + 2,
       width: laneWidth - 4,
       child: _EventCard(
@@ -284,6 +298,7 @@ class _EventCard extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: astryx.textStyle(AstryxTypeRole.body).copyWith(
                 fontSize: 11,
+                height: 1.2,
                 fontWeight: FontWeight.w600,
                 color: astryx.color(AstryxColorToken.textPrimary),
               ),

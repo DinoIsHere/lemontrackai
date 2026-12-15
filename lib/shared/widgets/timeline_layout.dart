@@ -36,8 +36,8 @@ const double kMinEventHeight = 24.0;
 List<TimelineSlot> layoutDayEvents(
   List<({DateTime start, DateTime end})> events, {
   required double hourHeight,
+  required DateTime day,
 }) {
-  final day = events.isEmpty ? DateTime(2026) : events.first.start;
   final dayStart = DateTime(day.year, day.month, day.day);
 
   double minutesSinceMidnight(DateTime t) => t.difference(dayStart).inMinutes.toDouble();
@@ -63,15 +63,24 @@ List<TimelineSlot> layoutDayEvents(
     // Greedy lane assignment: first lane whose last event ends <= this start.
     final laneEnds = <DateTime>[];
     final lanes = <int>[];
+    // Lanes pack against the *rendered* end: sub-minimum events draw at
+    // kMinEventHeight, so their effective footprint is longer than their
+    // real end and a back-to-back neighbour would otherwise overlap them.
+    final minDur = Duration(
+      minutes: (kMinEventHeight / hourHeight * 60).ceil(),
+    );
     for (final e in cluster) {
+      final effectiveEnd = e.end.difference(e.start) < minDur
+          ? e.start.add(minDur)
+          : e.end;
       var lane = 0;
       while (lane < laneEnds.length && laneEnds[lane].isAfter(e.start)) {
         lane++;
       }
       if (lane == laneEnds.length) {
-        laneEnds.add(e.end);
+        laneEnds.add(effectiveEnd);
       } else {
-        laneEnds[lane] = e.end;
+        laneEnds[lane] = effectiveEnd;
       }
       lanes.add(lane);
     }
@@ -95,13 +104,22 @@ List<TimelineSlot> layoutDayEvents(
   }
 
   for (final e in ordered) {
+    // Cluster continuity must use the rendered footprint: a sub-minimum
+    // event draws taller than its real duration, so a back-to-back
+    // neighbour overlaps it on screen and belongs in the same cluster.
+    final minDurSpan = Duration(
+      minutes: (kMinEventHeight / hourHeight * 60).ceil(),
+    );
+    final effectiveEnd = e.end.difference(e.start) < minDurSpan
+        ? e.start.add(minDurSpan)
+        : e.end;
     if (cluster.isNotEmpty && e.start.isBefore(clusterEnd)) {
       cluster.add(e);
-      if (e.end.isAfter(clusterEnd)) clusterEnd = e.end;
+      if (effectiveEnd.isAfter(clusterEnd)) clusterEnd = effectiveEnd;
     } else {
       flush();
       cluster = [e];
-      clusterEnd = e.end;
+      clusterEnd = effectiveEnd;
     }
   }
   flush();

@@ -232,11 +232,15 @@ class _CardTile extends ConsumerWidget {
     final astryx = AstryxTheme.of(context);
     final done = card.status == KanbanStatus.done;
 
-    // Priority chip: due-date driven (Trello label convention).
+    // Priority chip: due-date driven, compared on day boundaries so a
+    // due date with a time doesn't read "Soon" for its first 24 overdue hours.
     Color? chipColor;
     String? chipLabel;
     if (card.dueDate != null && !done) {
-      final days = card.dueDate!.difference(DateTime.now()).inDays;
+      final now = DateTime.now();
+      final dueDay = DateTime(card.dueDate!.year, card.dueDate!.month, card.dueDate!.day);
+      final today = DateTime(now.year, now.month, now.day);
+      final days = dueDay.difference(today).inDays;
       if (days < 0) {
         chipColor = const Color(0xFFf28b82);
         chipLabel = 'Overdue';

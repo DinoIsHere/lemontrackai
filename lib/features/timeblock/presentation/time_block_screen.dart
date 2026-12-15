@@ -56,7 +56,19 @@ class _TimeBlockScreenState extends ConsumerState<TimeBlockScreen> {
         title: const Text('Time Blocks'),
         backgroundColor: Colors.transparent,
         elevation: 0,
+        leading: IconButton(
+          icon: const Icon(Icons.chevron_left),
+          onPressed: () => setState(
+            () => _selectedDay = _selectedDay.subtract(const Duration(days: 7)),
+          ),
+        ),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.chevron_right),
+            onPressed: () => setState(
+              () => _selectedDay = _selectedDay.add(const Duration(days: 7)),
+            ),
+          ),
           if (!isSameDay(_selectedDay, DateTime.now()))
             Padding(
               padding: const EdgeInsets.only(right: 8),
@@ -102,7 +114,7 @@ class _TimeBlockScreenState extends ConsumerState<TimeBlockScreen> {
                     .map(
                       (b) => DayTimelineItem(
                         id: b.id,
-                        title: b.title,
+                        title: b.isFocus ? '⚡ ${b.title}' : b.title,
                         start: b.start,
                         end: b.end,
                         color: b.color ?? Colors.deepPurple,

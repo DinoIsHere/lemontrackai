@@ -28,10 +28,13 @@ class _ScheduleScreenState extends ConsumerState<ScheduleScreen> {
   }
 
   void _openEditor({ScheduleEvent? event, DateTime? slotStart}) {
+    // Clamp: hour+1 at 23:xx would silently file the event tomorrow.
+    final defaultHour = DateTime.now().hour + 1 < 24
+        ? DateTime.now().hour + 1
+        : 22;
     final base = slotStart ??
         (event == null
-            ? DateTime(_selectedDay.year, _selectedDay.month, _selectedDay.day,
-                DateTime.now().hour + 1)
+            ? DateTime(_selectedDay.year, _selectedDay.month, _selectedDay.day, defaultHour)
             : null);
     showModalBottomSheet(
       context: context,
@@ -70,7 +73,19 @@ class _ScheduleScreenState extends ConsumerState<ScheduleScreen> {
         title: const Text('Schedule'),
         backgroundColor: Colors.transparent,
         elevation: 0,
+        leading: IconButton(
+          icon: const Icon(Icons.chevron_left),
+          onPressed: () => setState(
+            () => _selectedDay = _selectedDay.subtract(const Duration(days: 7)),
+          ),
+        ),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.chevron_right),
+            onPressed: () => setState(
+              () => _selectedDay = _selectedDay.add(const Duration(days: 7)),
+            ),
+          ),
           if (!isSameDay(_selectedDay, DateTime.now()))
             Padding(
               padding: const EdgeInsets.only(right: 8),

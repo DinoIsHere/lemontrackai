@@ -10,9 +10,9 @@ import '../../../providers/user_provider.dart';
 import '../../../shared/widgets/chat_input_bar.dart';
 import '../../../shared/widgets/lemon_drawer.dart';
 import 'widgets/aurora_effect.dart';
+import 'widgets/gradient_text.dart';
 import 'widgets/schedule_widget.dart';
 import 'widgets/suggestion_chips.dart';
-import 'widgets/welcome_header.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -31,7 +31,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
 
   late AnimationController _introController;
   late Animation<double> _logoMoveAnimation;
-  late Animation<double> _textMoveAnimation;
   late Animation<double> _fadeAnimation;
 
   @override
@@ -47,11 +46,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     );
 
     _logoMoveAnimation = CurvedAnimation(
-      parent: _introController,
-      curve: Curves.easeOutCubic,
-    );
-
-    _textMoveAnimation = CurvedAnimation(
       parent: _introController,
       curve: Curves.easeOutCubic,
     );
@@ -78,7 +72,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     if (!mounted) return;
     setState(() {
       _events = events;
-      _busyDays = weekEvents.map((e) => DateTime(e.start.year, e.start.month, e.start.day)).toSet();
+      _busyDays = weekEvents
+          .map((e) => DateTime(e.start.year, e.start.month, e.start.day))
+          .toSet();
       _loading = false;
     });
   }
@@ -108,8 +104,18 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       context: context,
       isScrollControlled: true,
       builder: (context) => EventEditorSheet(
-        initialStart: DateTime(_selectedDay.year, _selectedDay.month, _selectedDay.day, DateTime.now().hour + 1),
-        initialEnd: DateTime(_selectedDay.year, _selectedDay.month, _selectedDay.day, DateTime.now().hour + 2),
+        initialStart: DateTime(
+          _selectedDay.year,
+          _selectedDay.month,
+          _selectedDay.day,
+          DateTime.now().hour + 1,
+        ),
+        initialEnd: DateTime(
+          _selectedDay.year,
+          _selectedDay.month,
+          _selectedDay.day,
+          DateTime.now().hour + 2,
+        ),
       ),
     ).then((_) => _load());
   }
@@ -126,12 +132,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     final name = ref.watch(userNameProvider);
     final theme = Theme.of(context);
     final greeting = greetingForHour(DateTime.now().hour);
-    final size = MediaQuery.of(context).size;
 
     return Scaffold(
       drawer: const LemonDrawer(),
       appBar: AppBar(
         title: const Text('Lemon Track'),
+        backgroundColor: Colors.transparent,
+        elevation: 0,
       ),
       body: Stack(
         children: [
@@ -159,7 +166,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                       alignment: Alignment.center,
                                       child: Column(
                                         mainAxisSize: MainAxisSize.min,
-                                        crossAxisAlignment: CrossAxisAlignment.center,
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.center,
                                         children: [
                                           const SizedBox(height: 32),
                                           Container(
@@ -167,22 +175,23 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                             height: 72,
                                             decoration: BoxDecoration(
                                               color: theme
-                                                  .colorScheme.surfaceContainerHighest,
+                                                  .colorScheme
+                                                  .surfaceContainerHighest,
                                               shape: BoxShape.circle,
                                             ),
                                             child: Icon(
                                               Icons.auto_awesome,
-                                              color: theme.colorScheme.onSurface,
+                                              color:
+                                                  theme.colorScheme.onSurface,
                                               size: 36,
                                             ),
                                           ),
                                           const SizedBox(height: 16),
-                                          Text(
-                                            '$greeting, $name',
+                                          GradientText(
+                                            text: '$greeting, $name',
                                             style: GoogleFonts.plusJakartaSans(
                                               fontSize: 28,
                                               fontWeight: FontWeight.w700,
-                                              color: theme.colorScheme.onSurface,
                                             ),
                                             textAlign: TextAlign.center,
                                           ),
@@ -191,9 +200,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                             'How can I help you today?',
                                             style: theme.textTheme.bodyMedium
                                                 ?.copyWith(
-                                              color: theme
-                                                  .colorScheme.onSurfaceVariant,
-                                            ),
+                                                  color: theme
+                                                      .colorScheme
+                                                      .onSurfaceVariant,
+                                                ),
                                             textAlign: TextAlign.center,
                                           ),
                                           const SizedBox(height: 24),
@@ -212,7 +222,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                 children: [
                                   if (_loading)
                                     const Center(
-                                        child: CircularProgressIndicator())
+                                      child: CircularProgressIndicator(),
+                                    )
                                   else
                                     ScheduleWidget(
                                       selectedDay: _selectedDay,
@@ -220,27 +231,20 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                       busyDays: _busyDays,
                                       onSelect: _onSelect,
                                     ),
-                                    const SizedBox(height: 8),
-                                    Align(
-                                      alignment: Alignment.centerRight,
-                                      child: TextButton.icon(
-                                        onPressed: _addEvent,
-                                        icon: const Icon(Icons.add),
-                                        label: const Text('Add event'),
-                                      ),
+                                  const SizedBox(height: 8),
+                                  Align(
+                                    alignment: Alignment.centerRight,
+                                    child: TextButton.icon(
+                                      onPressed: _addEvent,
+                                      icon: const Icon(Icons.add),
+                                      label: const Text('Add event'),
                                     ),
+                                  ),
                                   const SizedBox(height: 16),
-                                  Container(
-                                    decoration: BoxDecoration(
-                                      color: theme
-                                          .colorScheme.surfaceContainerHighest,
-                                      borderRadius: BorderRadius.circular(12),
-                                    ),
-                                    child: SuggestionChips(
-                                      onTap: (label) {
-                                        _controller.text = label;
-                                      },
-                                    ),
+                                  SuggestionChips(
+                                    onTap: (label) {
+                                      _controller.text = label;
+                                    },
                                   ),
                                 ],
                               ),
@@ -260,10 +264,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                     bottom: -80,
                     left: -MediaQuery.of(context).size.width * 0.25,
                     right: -MediaQuery.of(context).size.width * 0.25,
-                    child: SizedBox(
-                      height: 200,
-                      child: const AuroraEffect(),
-                    ),
+                    child: SizedBox(height: 200, child: const AuroraEffect()),
                   ),
                   ChatInputBar(controller: _controller, onSend: _send),
                 ],

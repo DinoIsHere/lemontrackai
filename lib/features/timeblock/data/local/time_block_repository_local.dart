@@ -36,7 +36,7 @@ class LocalTimeBlockRepository implements TimeBlockRepository {
               'end': b.end.toIso8601String(),
               'description': b.description,
               'linkedTaskId': b.linkedTaskId,
-              'colorValue': b.color?.value,
+              'colorValue': b.color?.toARGB32(),
               'isFocus': b.isFocus,
             })
         .toList();

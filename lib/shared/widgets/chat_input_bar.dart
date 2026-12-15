@@ -1,3 +1,4 @@
+import 'package:astryx_ui/astryx_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:speech_to_text/speech_to_text.dart';
 
@@ -74,13 +75,16 @@ class _ChatInputBarState extends State<ChatInputBar> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final astryx = AstryxTheme.of(context);
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
       child: Container(
         decoration: BoxDecoration(
-          color: theme.colorScheme.surfaceContainerHighest,
+          color: astryx.color(AstryxColorToken.backgroundMuted),
           borderRadius: BorderRadius.circular(28),
+          border: Border.all(
+            color: astryx.color(AstryxColorToken.border).withValues(alpha: 0.4),
+          ),
         ),
         padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
         child: Row(
@@ -89,7 +93,7 @@ class _ChatInputBarState extends State<ChatInputBar> {
             IconButton(
               icon: const Icon(Icons.add),
               onPressed: () {},
-              color: theme.colorScheme.onSurface,
+              color: astryx.color(AstryxColorToken.textPrimary),
             ),
             Expanded(
               child: TextField(
@@ -98,8 +102,15 @@ class _ChatInputBarState extends State<ChatInputBar> {
                 maxLines: 4,
                 textInputAction: TextInputAction.send,
                 onSubmitted: (_) => _sendIfNotEmpty(),
+                style: TextStyle(
+                  color: astryx.color(AstryxColorToken.textPrimary),
+                ),
+                cursorColor: astryx.color(AstryxColorToken.accent),
                 decoration: InputDecoration(
                   hintText: _listening ? 'Listening…' : 'Ask Assistant',
+                  hintStyle: TextStyle(
+                    color: astryx.color(AstryxColorToken.textSecondary),
+                  ),
                   filled: true,
                   fillColor: Colors.transparent,
                   border: InputBorder.none,
@@ -112,7 +123,7 @@ class _ChatInputBarState extends State<ChatInputBar> {
             IconButton(
               icon: Icon(_listening ? Icons.mic : Icons.mic_none),
               onPressed: _toggleListen,
-              color: theme.colorScheme.onSurface,
+              color: astryx.color(AstryxColorToken.textPrimary),
             ),
             ValueListenableBuilder<TextEditingValue>(
               valueListenable: widget.controller,
@@ -122,8 +133,8 @@ class _ChatInputBarState extends State<ChatInputBar> {
                   icon: const Icon(Icons.send_rounded),
                   onPressed: hasText ? _sendIfNotEmpty : null,
                   color: hasText
-                      ? theme.colorScheme.primary
-                      : theme.colorScheme.onSurfaceVariant,
+                      ? astryx.color(AstryxColorToken.accent)
+                      : astryx.color(AstryxColorToken.textSecondary),
                 );
               },
             ),

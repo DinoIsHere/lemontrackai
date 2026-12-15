@@ -1,4 +1,3 @@
-import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 class AuroraEffect extends StatefulWidget {
@@ -71,10 +70,10 @@ class _AuroraPainter extends CustomPainter {
       center: Alignment(cx / size.width, cy / size.height),
       radius: 0.6,
       colors: [
-        const Color(0xFFFFD54F).withOpacity(1.0 * intensity),
-        const Color(0xFFFFC107).withOpacity(0.8 * intensity),
-        const Color(0xFF3C2F00).withOpacity(0.4 * intensity),
-        const Color(0xFF151000).withOpacity(0.2 * intensity),
+        const Color(0xFFFFD54F).withValues(alpha: 1.0 * intensity),
+        const Color(0xFFFFC107).withValues(alpha: 0.8 * intensity),
+        const Color(0xFF3C2F00).withValues(alpha: 0.4 * intensity),
+        const Color(0xFF151000).withValues(alpha: 0.2 * intensity),
         Colors.transparent,
       ],
       stops: const [0.0, 0.35, 0.6, 0.85, 1.0],
@@ -94,7 +93,7 @@ class _AuroraPainter extends CustomPainter {
     final ox = size.width * 0.5;
     final oy = size.height * 0.6;
     final orb = Paint()
-      ..color = const Color(0xFFFFD54F).withOpacity(0.35 * intensity)
+      ..color = const Color(0xFFFFD54F).withValues(alpha: 0.35 * intensity)
       ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 90);
     canvas.drawCircle(Offset(ox, oy), size.width * 0.25, orb);
   }

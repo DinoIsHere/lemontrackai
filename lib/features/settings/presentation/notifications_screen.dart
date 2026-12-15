@@ -12,7 +12,10 @@ class NotificationsScreen extends ConsumerWidget {
     final notifier = ref.read(notificationsProvider.notifier);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Notifications')),
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        title: const Text('Notifications')),
       body: ListView(
         children: [
           SwitchListTile(

@@ -63,6 +63,8 @@ class _AiEngineScreenState extends ConsumerState<AiEngineScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('AI Engine'),
+        backgroundColor: Colors.transparent,
+        elevation: 0,
         actions: [
           if (config.provider != AiProvider.claude)
             IconButton(

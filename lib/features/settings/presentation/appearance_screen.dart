@@ -11,7 +11,10 @@ class AppearanceScreen extends ConsumerWidget {
     final themeMode = ref.watch(themeModeProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Appearance')),
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        title: const Text('Appearance')),
       body: RadioGroup<ThemeMode>(
         groupValue: themeMode,
         onChanged: (v) {

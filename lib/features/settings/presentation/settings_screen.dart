@@ -1,3 +1,4 @@
+import 'package:astryx_ui/astryx_ui.dart';
 import 'package:flutter/material.dart';
 
 import 'profile_screen.dart';
@@ -24,20 +25,38 @@ class SettingsScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Settings'),
+        backgroundColor: Colors.transparent,
+        elevation: 0,
       ),
       body: ListView.builder(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         itemCount: items.length,
         itemBuilder: (context, i) {
           final item = items[i];
-          return ListTile(
-            leading: Icon(item.icon),
-            title: Text(item.title),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () {
-              Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => item.screen),
-              );
-            },
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: AstryxCard(
+              variant: AstryxCardVariant.standard,
+              onPressed: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => item.screen),
+                );
+              },
+              padding: AstryxSpacingToken.spacing4,
+              child: Row(
+                children: [
+                  Icon(item.icon, size: 20),
+                  const SizedBox(width: 12),
+                  Expanded(child: Text(item.title)),
+                  Icon(
+                    Icons.chevron_right,
+                    size: 20,
+                    color: AstryxTheme.of(context)
+                        .color(AstryxColorToken.textSecondary),
+                  ),
+                ],
+              ),
+            ),
           );
         },
       ),

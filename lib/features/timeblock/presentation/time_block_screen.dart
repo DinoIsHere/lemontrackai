@@ -3,9 +3,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/utils/date_utils.dart';
+import '../../../shared/widgets/day_timeline.dart';
+import '../../../shared/widgets/week_strip.dart';
 import '../domain/time_block.dart';
 import 'time_block_controller.dart';
 import 'widgets/time_block_editor_sheet.dart';
+
+/// Sunsama-style daily focus goal (4 hours).
+const Duration _dailyFocusGoal = Duration(hours: 4);
 
 class TimeBlockScreen extends ConsumerStatefulWidget {
   const TimeBlockScreen({super.key});
@@ -25,165 +30,165 @@ class _TimeBlockScreenState extends ConsumerState<TimeBlockScreen> {
     });
   }
 
-  void _openEditor({TimeBlock? block}) {
+  void _openEditor({TimeBlock? block, DateTime? slotStart}) {
+    final base = slotStart ??
+        (block == null
+            ? DateTime(_selectedDay.year, _selectedDay.month, _selectedDay.day, 13)
+            : null);
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       builder: (context) => TimeBlockEditorSheet(
         block: block,
-        initialStart: block == null ? DateTime(_selectedDay.year, _selectedDay.month, _selectedDay.day, 13) : null,
-        initialEnd: block == null ? DateTime(_selectedDay.year, _selectedDay.month, _selectedDay.day, 15) : null,
+        initialStart: block == null ? base : null,
+        initialEnd: block == null ? base?.add(const Duration(hours: 2)) : null,
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final astryx = AstryxTheme.of(context);
-    final accent = astryx.color(AstryxColorToken.accent);
     final controller = ref.watch(timeBlockControllerProvider);
-    final days = weekDays(_selectedDay);
 
     return Scaffold(
       appBar: AppBar(
         title: const Text('Time Blocks'),
         backgroundColor: Colors.transparent,
         elevation: 0,
+        actions: [
+          if (!isSameDay(_selectedDay, DateTime.now()))
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: TextButton(
+                onPressed: () => setState(() => _selectedDay = DateTime.now()),
+                child: Text(
+                  'Today',
+                  style: TextStyle(
+                    color: astryx.color(AstryxColorToken.accent),
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ),
+        ],
       ),
       floatingActionButton: FloatingActionButton(
         onPressed: () => _openEditor(),
         child: const Icon(Icons.add),
       ),
-      body: Column(
+      body: controller.when(
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (e, _) => Center(child: Text('Error: $e')),
+        data: (blocks) {
+          final dayBlocks = blocks
+              .where((b) => isSameDay(b.start, _selectedDay))
+              .toList()
+            ..sort((a, b) => a.start.compareTo(b.start));
+
+          return Column(
+            children: [
+              _FocusStatsHeader(blocks: dayBlocks),
+              WeekStrip(
+                selectedDay: _selectedDay,
+                busyDays: blocks
+                    .map((b) => DateTime(b.start.year, b.start.month, b.start.day))
+                    .toSet(),
+                onSelect: (d) => setState(() => _selectedDay = d),
+              ),
+              DayTimeline(
+                day: _selectedDay,
+                items: dayBlocks
+                    .map(
+                      (b) => DayTimelineItem(
+                        id: b.id,
+                        title: b.title,
+                        start: b.start,
+                        end: b.end,
+                        color: b.color ?? Colors.deepPurple,
+                        accent: b.isFocus,
+                        subtitle: b.isFocus ? 'Focus' : b.description,
+                      ),
+                    )
+                    .toList(),
+                onItemTap: (item) => _openEditor(
+                  block: blocks.where((b) => b.id == item.id).firstOrNull,
+                ),
+                onSlotTap: (slotStart) => _openEditor(slotStart: slotStart),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// Focus minutes today + progress toward the daily goal.
+class _FocusStatsHeader extends StatelessWidget {
+  const _FocusStatsHeader({required this.blocks});
+
+  final List<TimeBlock> blocks;
+
+  @override
+  Widget build(BuildContext context) {
+    final astryx = AstryxTheme.of(context);
+    final accent = astryx.color(AstryxColorToken.accent);
+
+    final focusMinutes = blocks
+        .where((b) => b.isFocus)
+        .fold<Duration>(Duration.zero, (sum, b) {
+      final d = b.end.difference(b.start);
+      return d.isNegative ? sum : sum + d;
+    });
+
+    final goalMinutes = _dailyFocusGoal.inMinutes;
+    final progress = goalMinutes == 0 ? 0.0 : (focusMinutes.inMinutes / goalMinutes).clamp(0.0, 1.0);
+    final hours = focusMinutes.inHours;
+    final minutes = focusMinutes.inMinutes.remainder(60);
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Padding(
-            padding: const EdgeInsets.all(12),
-            child: Row(
-              children: [
-                IconButton(
-                  onPressed: () {
-                    setState(() {
-                      _selectedDay = _selectedDay.subtract(const Duration(days: 7));
-                    });
-                  },
-                  icon: const Icon(Icons.chevron_left),
+          Row(
+            children: [
+              Icon(Icons.bolt, size: 16, color: accent),
+              const SizedBox(width: 6),
+              Text(
+                hours > 0 ? '$hours h $minutes min focused' : '$minutes min focused',
+                style: astryx.textStyle(AstryxTypeRole.body).copyWith(
+                  fontWeight: FontWeight.w600,
+                  color: astryx.color(AstryxColorToken.textPrimary),
                 ),
-                Expanded(
-                  child: Text(
-                    'Week of ${formatDate(startOfWeek(_selectedDay))}',
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
-                  ),
+              ),
+              const Spacer(),
+              Text(
+                'of ${_dailyFocusGoal.inHours}h goal',
+                style: astryx.textStyle(AstryxTypeRole.body).copyWith(
+                  fontSize: 12,
+                  color: astryx.color(AstryxColorToken.textSecondary),
                 ),
-                IconButton(
-                  onPressed: () {
-                    setState(() {
-                      _selectedDay = _selectedDay.add(const Duration(days: 7));
-                    });
-                  },
-                  icon: const Icon(Icons.chevron_right),
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
-          SizedBox(
-            height: 72,
-            child: Row(
-              children: days.map((d) {
-                final selected = isSameDay(d, _selectedDay);
-                return Expanded(
-                  child: GestureDetector(
-                    onTap: () => setState(() => _selectedDay = d),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(
-                          _dayLabel(d),
-                          style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-                        ),
-                        const SizedBox(height: 4),
-                        Container(
-                          width: 32,
-                          height: 32,
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            color: selected ? accent : Colors.transparent,
-                            shape: BoxShape.circle,
-                            border: isSameDay(d, DateTime.now()) && !selected
-                                ? Border.all(color: accent)
-                                : null,
-                          ),
-                          child: Text(
-                            '${d.day}',
-                            style: theme.textTheme.bodyMedium?.copyWith(
-                              color: selected
-                                  ? astryx.color(AstryxColorToken.onAccent)
-                                  : astryx.color(AstryxColorToken.textPrimary),
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                );
-              }).toList(),
-            ),
-          ),
-          const Divider(),
-          Expanded(
-            child: controller.when(
-              loading: () => const Center(child: CircularProgressIndicator()),
-              error: (e, _) => Center(child: Text('Error: $e')),
-              data: (blocks) {
-                final dayBlocks = blocks.where((b) => isSameDay(b.start, _selectedDay)).toList()
-                  ..sort((a, b) => a.start.compareTo(b.start));
-                if (dayBlocks.isEmpty) {
-                  return Center(
-                    child: Text(
-                      'No time blocks for this day',
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: astryx.color(AstryxColorToken.textSecondary),
-                      ),
-                    ),
-                  );
-                }
-                return ListView.builder(
-                  padding: const EdgeInsets.all(12),
-                  itemCount: dayBlocks.length,
-                  itemBuilder: (context, i) {
-                    final b = dayBlocks[i];
-                    final color = b.color ?? Colors.deepPurple;
-                    return Card(
-                      margin: const EdgeInsets.only(bottom: 8),
-                      child: ListTile(
-                        leading: Container(
-                          width: 4,
-                          height: 40,
-                          decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(2)),
-                        ),
-                        title: Text(b.title),
-                        subtitle: Text(
-                          '${formatTime(b.start)} – ${formatTime(b.end)}${b.isFocus ? ' • Focus' : ''}${b.description != null && b.description!.isNotEmpty ? '\n${b.description}' : ''}',
-                        ),
-                        isThreeLine: (b.description != null && b.description!.isNotEmpty),
-                        onTap: () => _openEditor(block: b),
-                        trailing: const Icon(Icons.edit_outlined),
-                      ),
-                    );
-                  },
-                );
-              },
+          const SizedBox(height: 6),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(4),
+            child: SizedBox(
+              height: 6,
+              child: LinearProgressIndicator(
+                value: progress,
+                backgroundColor:
+                    astryx.color(AstryxColorToken.backgroundMuted),
+                valueColor: AlwaysStoppedAnimation<Color>(accent),
+              ),
             ),
           ),
         ],
       ),
     );
   }
-
-  String _dayLabel(DateTime d) {
-    const labels = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-    return labels[d.weekday - 1];
-  }
 }
+

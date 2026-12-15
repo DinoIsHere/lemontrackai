@@ -65,10 +65,17 @@ class _KanbanBoardScreenState extends ConsumerState<KanbanBoardScreen> {
             return Expanded(
               child: Padding(
                 padding: const EdgeInsets.all(8),
-                child: AstryxCard(
-                  variant: AstryxCardVariant.transparent,
-                  padding: AstryxSpacingToken.spacing0,
-                child: Column(
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: astryx.color(AstryxColorToken.backgroundSurface),
+                    borderRadius: BorderRadius.circular(24),
+                    border: Border.all(
+                      color: astryx
+                          .color(AstryxColorToken.border)
+                          .withValues(alpha: 0.4),
+                    ),
+                  ),
+                  child: Column(
                   children: [
                     Padding(
                       padding: const EdgeInsets.all(12),

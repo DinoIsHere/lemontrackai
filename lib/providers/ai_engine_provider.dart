@@ -33,6 +33,15 @@ class AiEngineConfig {
   final String ollamaBaseUrl;
   final String ollamaModel;
 
+  /// The model id for the currently selected provider.
+  String get activeModel => switch (provider) {
+        AiProvider.openAi => openAiModel,
+        AiProvider.claude => claudeModel,
+        AiProvider.openRouter => openRouterModel,
+        AiProvider.custom => customModel,
+        AiProvider.ollama => ollamaModel,
+      };
+
   AiEngineConfig copyWith({
     AiProvider? provider,
     String? openAiKey,

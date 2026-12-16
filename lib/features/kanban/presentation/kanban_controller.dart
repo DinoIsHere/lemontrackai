@@ -23,8 +23,10 @@ class KanbanController extends StateNotifier<AsyncValue<List<KanbanCard>>> {
     state = const AsyncValue.loading();
     try {
       final cards = await _repo.getAllCards();
+      if (!mounted) return;
       state = AsyncValue.data(cards);
     } catch (e, st) {
+      if (!mounted) return;
       state = AsyncValue.error(e, st);
     }
   }

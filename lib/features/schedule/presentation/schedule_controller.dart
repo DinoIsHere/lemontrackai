@@ -23,8 +23,10 @@ class ScheduleController extends StateNotifier<AsyncValue<List<ScheduleEvent>>> 
     state = const AsyncValue.loading();
     try {
       final events = await _repo.getAllEvents();
+      if (!mounted) return;
       state = AsyncValue.data(events);
     } catch (e, st) {
+      if (!mounted) return;
       state = AsyncValue.error(e, st);
     }
   }
@@ -33,8 +35,10 @@ class ScheduleController extends StateNotifier<AsyncValue<List<ScheduleEvent>>> 
     state = const AsyncValue.loading();
     try {
       final events = await _repo.getEventsForDay(day);
+      if (!mounted) return;
       state = AsyncValue.data(events);
     } catch (e, st) {
+      if (!mounted) return;
       state = AsyncValue.error(e, st);
     }
   }
@@ -43,8 +47,10 @@ class ScheduleController extends StateNotifier<AsyncValue<List<ScheduleEvent>>> 
     state = const AsyncValue.loading();
     try {
       final events = await _repo.getEventsForRange(start, end);
+      if (!mounted) return;
       state = AsyncValue.data(events);
     } catch (e, st) {
+      if (!mounted) return;
       state = AsyncValue.error(e, st);
     }
   }

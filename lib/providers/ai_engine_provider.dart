@@ -95,6 +95,7 @@ class AiEngineNotifier extends StateNotifier<AiEngineConfig> {
 
   Future<void> _load() async {
     final prefs = await _ref.read(sharedPreferencesProvider.future);
+    if (!mounted) return;
     final providerStr = prefs.getString(_providerKey);
     AiProvider provider = AiProvider.openAi;
     if (providerStr == 'claude') provider = AiProvider.claude;

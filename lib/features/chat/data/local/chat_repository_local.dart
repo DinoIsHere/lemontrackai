@@ -2,18 +2,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../../core/storage/local_store.dart';
-import '../../../../providers/ai_engine_provider.dart';
+import '../../../../providers/assistant_providers.dart';
 import '../../domain/chat_thread.dart';
 import '../../domain/message.dart';
-import '../ai_chat_service.dart';
 import '../chat_repository.dart';
 
 class LocalChatRepository implements ChatRepository {
-  LocalChatRepository({required this.ref, required this.aiConfig})
-      : _uuid = const Uuid();
+  LocalChatRepository({required this.ref}) : _uuid = const Uuid();
 
   final Ref ref;
-  final AiEngineConfig aiConfig;
   final Uuid _uuid;
 
   Future<List<ChatThread>> _loadThreads() async {
@@ -57,6 +54,7 @@ class LocalChatRepository implements ChatRepository {
         role: MessageRole.values.firstWhere((r) => r.name == mm['role']),
         content: mm['content'],
         timestamp: DateTime.parse(mm['timestamp']),
+        trace: (mm['trace'] as List?)?.cast<String>() ?? const [],
       ));
     }
     messages.sort((a, b) => a.timestamp.compareTo(b.timestamp));
@@ -72,6 +70,7 @@ class LocalChatRepository implements ChatRepository {
               'role': m.role.name,
               'content': m.content,
               'timestamp': m.timestamp.toIso8601String(),
+              'trace': m.trace,
             })
         .toList();
     await LocalStore.saveMessagesJson(data);
@@ -141,15 +140,17 @@ class LocalChatRepository implements ChatRepository {
     }
 
     String replyText;
+    var replyTrace = const <String>[];
     try {
-      final service = AIChatService(aiConfig);
       final history = messages
           .map((m) => {
                 'role': m.role == MessageRole.user ? 'user' : 'assistant',
                 'content': m.content,
               })
           .toList();
-      replyText = await service.sendMessage(content, history: history);
+      final outcome = await ref.read(assistantLoopProvider).run(history: history);
+      replyText = outcome.text;
+      replyTrace = outcome.trace;
     } catch (e) {
       replyText = 'Error: ${e.toString()}. Check your AI Engine settings.';
     }
@@ -160,6 +161,7 @@ class LocalChatRepository implements ChatRepository {
       role: MessageRole.assistant,
       content: replyText,
       timestamp: DateTime.now(),
+      trace: replyTrace,
     );
     final messages2 = await _loadMessages(threadId);
     messages2.add(reply);

@@ -111,8 +111,7 @@ class _ChatInputBarState extends State<ChatInputBar> {
                   hintStyle: TextStyle(
                     color: astryx.color(AstryxColorToken.textSecondary),
                   ),
-                  filled: true,
-                  fillColor: Colors.transparent,
+                  filled: false,
                   border: InputBorder.none,
                   enabledBorder: InputBorder.none,
                   focusedBorder: InputBorder.none,

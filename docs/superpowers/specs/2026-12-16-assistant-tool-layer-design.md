@@ -161,8 +161,8 @@ Future<ModelReply> sendWithTools(
   `content` blocks of type `tool_use`; send results back as a user message with
   `{"type": "tool_result", "tool_use_id": ..., "content": "<json>"}`.
 - On any 4xx from the provider mentioning tools/unsupported, retry once without
-  tools and mark the thread as "tools unavailable for this model" for the
-  session.
+  tools and mark that provider/model as "tools unavailable" for the session
+  (in-memory, keyed by provider + model; no persistence).
 
 ### UI
 
@@ -201,3 +201,33 @@ data the user is discussing. Nothing is sent anywhere else; execution is local.
 - System prompt wording.
 - Whether `get_week_stats` reuses `_FocusStatsHeader` math or recomputes.
 - Trace formatting details.
+
+## Builder check resolutions (2026-12-16)
+
+A reviewer read this document as a builder would. These are the calls made to
+close its questions; they are decisions, not open items.
+
+1. **Partial mutation on failure.** Tools execute immediately and are never
+   rolled back (the repositories have no cross-feature transaction). If a later
+   model round-trip fails after tools ran, persist the executed trace plus an
+   assistant message ("Stopped after N steps: <error>") so nothing is silent.
+   The retry-without-tools fallback is attempted only when no tool has executed
+   yet for this user message. Writes are never automatically re-executed.
+2. **"Tools unavailable" scope.** In-memory Riverpod state keyed by
+   provider + model, per session, not persisted. No storage-format change. The
+   key makes a model switch behave correctly without extra logic.
+3. **Entry points.** Every chat send goes through `AssistantLoop`:
+   `ChatScreen._send`, the home pill `_send`, and
+   `ChatActions.createNewChat(initialMessage:)`. `ChatRepository.sendMessage`
+   stays the persistence primitive (user message, title update, assistant
+   message); the loop orchestrates around it. The Isar and Mock repository
+   implementations need no new methods.
+4. **Batched tool calls.** Calls in one reply execute sequentially in the order
+   given. Every call gets a tool-result entry, including ones skipped at the
+   cap (synthesized `{"error": "step limit reached"}`), so the OpenAI message
+   contract stays valid. A failed call does not abort the batch. If the cap is
+   hit on a tool-only reply, persist "Stopped after N steps." with the trace.
+5. **Card ↔ block links.** `KanbanCard.linkedTimeBlockId` is the source of
+   truth; the link tool mirrors it into `TimeBlock.linkedTaskId` so both screens
+   agree. `create_time_block` does not take a link argument in v1; linking
+   happens only through the link tool. `get_day_overview` reports both ids.

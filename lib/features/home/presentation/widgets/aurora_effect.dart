@@ -80,11 +80,6 @@ class _AuroraPainter extends CustomPainter {
       tileMode: TileMode.clamp,
     ).createShader(rect);
 
-    final bg = Paint()
-      ..color = const Color(0xFF000000)
-      ..style = PaintingStyle.fill;
-    canvas.drawRect(rect, bg);
-
     final glow = Paint()
       ..shader = radial
       ..style = PaintingStyle.fill;

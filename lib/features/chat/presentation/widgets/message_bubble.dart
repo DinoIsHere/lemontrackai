@@ -37,9 +37,46 @@ class MessageBubble extends StatelessWidget {
                 ),
               ),
               Expanded(
-                child: SelectableText(
-                  message.content,
-                  style: bodyStyle,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    SelectableText(
+                      message.content,
+                      style: bodyStyle,
+                    ),
+                    if (message.trace.isNotEmpty) ...[
+                      const SizedBox(height: 6),
+                      for (final line in message.trace)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 2),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Icon(
+                                Icons.build_circle_outlined,
+                                size: 12,
+                                color: astryx
+                                    .color(AstryxColorToken.textSecondary),
+                              ),
+                              const SizedBox(width: 6),
+                              Expanded(
+                                child: Text(
+                                  line,
+                                  style: astryx
+                                      .textStyle(AstryxTypeRole.body)
+                                      .copyWith(
+                                        fontSize: 12,
+                                        color: astryx.color(
+                                            AstryxColorToken.textSecondary),
+                                      ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                    ],
+                  ],
                 ),
               ),
             ],

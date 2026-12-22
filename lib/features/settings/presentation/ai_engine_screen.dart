@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/local_engine/model_locator.dart';
+import '../../../features/models/domain/catalog.dart';
+import '../../../providers/model_manager_provider.dart';
 import '../data/openrouter_oauth.dart';
 import '../../../features/chat/data/ai_chat_service.dart';
 import '../../../providers/ai_engine_provider.dart';
@@ -33,6 +36,12 @@ class _AiEngineScreenState extends ConsumerState<AiEngineScreen> {
   bool _loadingLocal = false;
   String? _localStatus;
   bool _localStatusIsError = false;
+  final _fetcherController = TextEditingController();
+  List<CatalogEntry> _catalog = [];
+  String? _catalogError;
+  bool _fetching = false;
+  int _fetchReceived = 0;
+  int? _fetchTotal;
 
   @override
   void initState() {
@@ -51,6 +60,88 @@ class _AiEngineScreenState extends ConsumerState<AiEngineScreen> {
     _deepseekKey.text = config.deepseekKey;
     _xaiKey.text = config.xaiKey;
     _togetherKey.text = config.togetherKey;
+    _loadCatalog();
+  }
+
+  Future<void> _loadCatalog() async {
+    try {
+      final raw = await rootBundle.loadString('assets/catalog/models.json');
+      final entries = parseCatalog(raw);
+      if (!mounted) return;
+      setState(() => _catalog = entries);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _catalogError = e.toString());
+    }
+  }
+
+  static String _formatBytes(int bytes) {
+    if (bytes < 1024) return '$bytes B';
+    if (bytes < 1024 * 1024) return '${(bytes / 1024).toStringAsFixed(1)} KB';
+    if (bytes < 1024 * 1024 * 1024) {
+      return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
+    }
+    return '${(bytes / (1024 * 1024 * 1024)).toStringAsFixed(2)} GB';
+  }
+
+  Future<void> _fetchModel(String source, {String? sizeLabel}) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Download model'),
+        content: Text(
+          'Source: $source\n'
+          'Size: ${sizeLabel ?? 'unknown'}\n\n'
+          'Downloads can be large — a Wi-Fi connection is recommended.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Download'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() {
+      _fetching = true;
+      _fetchReceived = 0;
+      _fetchTotal = null;
+      _localStatus = null;
+    });
+    try {
+      final engine = ref.read(localEngineProvider);
+      final resolved = await resolveModelSource(source);
+      await engine.load(
+        resolved,
+        onProgress: (received, total) {
+          if (!mounted) return;
+          setState(() {
+            _fetchReceived = received;
+            _fetchTotal = total;
+          });
+        },
+      );
+      ref.read(aiEngineProvider.notifier).setLocalModelSource(source);
+      if (!mounted) return;
+      setState(() {
+        _localStatus = 'Model loaded';
+        _localStatusIsError = false;
+      });
+      await ref.read(modelManagerProvider.notifier).refresh();
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _localStatus = e.toString();
+        _localStatusIsError = true;
+      });
+    } finally {
+      if (mounted) setState(() => _fetching = false);
+    }
   }
 
   @override
@@ -68,6 +159,7 @@ class _AiEngineScreenState extends ConsumerState<AiEngineScreen> {
     _deepseekKey.dispose();
     _xaiKey.dispose();
     _togetherKey.dispose();
+    _fetcherController.dispose();
     super.dispose();
   }
 
@@ -617,6 +709,65 @@ class _AiEngineScreenState extends ConsumerState<AiEngineScreen> {
               label: config.localTemperature.toStringAsFixed(1),
               onChanged: notifier.setLocalTemperature,
             ),
+            const SizedBox(height: 16),
+            Text(
+              'Get a model',
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            const SizedBox(height: 8),
+            if (_catalogError != null)
+              Text('Catalog unavailable: $_catalogError'),
+            for (final entry in _catalog)
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      '${entry.name} (~${_formatBytes(entry.sizeBytes)}, ${entry.quant})',
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: _fetching
+                        ? null
+                        : () => _fetchModel(
+                              entry.source,
+                              sizeLabel: '~${_formatBytes(entry.sizeBytes)}',
+                            ),
+                    child: const Text('Fetch'),
+                  ),
+                ],
+              ),
+            const SizedBox(height: 8),
+            TextField(
+              controller: _fetcherController,
+              decoration: const InputDecoration(
+                labelText: 'Custom source',
+                hintText: 'hf://owner/repo/model.gguf or https://…/model.gguf',
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 8),
+            ElevatedButton(
+              onPressed: _fetching
+                  ? null
+                  : () {
+                      final source = _fetcherController.text.trim();
+                      if (source.isNotEmpty) _fetchModel(source);
+                    },
+              child: const Text('Fetch model'),
+            ),
+            if (_fetching) ...[
+              const SizedBox(height: 12),
+              LinearProgressIndicator(
+                value: (_fetchTotal != null && _fetchTotal! > 0)
+                    ? _fetchReceived / _fetchTotal!
+                    : null,
+              ),
+              const SizedBox(height: 4),
+              Text(
+                '${_formatBytes(_fetchReceived)}'
+                '${_fetchTotal != null ? ' / ${_formatBytes(_fetchTotal!)}' : ''}',
+              ),
+            ],
           ],
         ],
       ),

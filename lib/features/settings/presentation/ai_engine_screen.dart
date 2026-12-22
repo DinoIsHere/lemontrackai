@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/local_engine/model_locator.dart';
+import '../data/openrouter_oauth.dart';
 import '../../../features/chat/data/ai_chat_service.dart';
 import '../../../providers/ai_engine_provider.dart';
 import '../../../providers/local_engine_provider.dart';
@@ -116,6 +117,78 @@ class _AiEngineScreenState extends ConsumerState<AiEngineScreen> {
         border: OutlineInputBorder(),
       ),
     );
+  }
+
+  Future<void> _connectOpenRouter() async {
+    final pair = generatePkcePair();
+    final uri = Uri.parse(buildOpenRouterAuthUrl(pair.challenge));
+    final launched = await ref.read(openRouterAuthLauncherProvider)(uri);
+    if (!mounted) return;
+    if (!launched) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Could not open browser for OpenRouter sign-in'),
+        ),
+      );
+      return;
+    }
+    final code = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) {
+        final controller = TextEditingController();
+        return AlertDialog(
+          title: const Text('Connect OpenRouter'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Approve LemonTrack on the OpenRouter page that opened, '
+                'then paste the authorization code shown there. '
+                'Codes expire after 10 minutes.',
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: controller,
+                decoration: const InputDecoration(
+                  labelText: 'Authorization code',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton(
+              onPressed: () =>
+                  Navigator.of(dialogContext).pop(controller.text.trim()),
+              child: const Text('Connect'),
+            ),
+          ],
+        );
+      },
+    );
+    if (code == null || code.isEmpty || !mounted) return;
+    try {
+      final key = await ref.read(openRouterCodeExchangeProvider)(
+        code: code,
+        verifier: pair.verifier,
+      );
+      ref.read(aiEngineProvider.notifier).setOpenRouterKey(key);
+      if (!mounted) return;
+      setState(() => _openRouterKey.text = key);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('OpenRouter connected')),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('OpenRouter connect failed: $e')),
+      );
+    }
   }
 
   Future<void> _loadLocalModel() async {
@@ -293,6 +366,11 @@ class _AiEngineScreenState extends ConsumerState<AiEngineScreen> {
               obscureText: true,
               decoration: const InputDecoration(border: OutlineInputBorder()),
               onChanged: notifier.setOpenRouterKey,
+            ),
+            const SizedBox(height: 8),
+            OutlinedButton(
+              onPressed: _connectOpenRouter,
+              child: const Text('Connect with OpenRouter'),
             ),
             const SizedBox(height: 12),
             DropdownButtonFormField<String>(

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lemontrackai/core/local_engine/lemon_engine.dart';
 import 'package:lemontrackai/features/settings/presentation/ai_engine_screen.dart';
+import 'package:lemontrackai/features/settings/data/openrouter_oauth.dart';
 import 'package:lemontrackai/providers/ai_engine_provider.dart';
 import 'package:lemontrackai/providers/local_engine_provider.dart';
 import 'package:lemontrackai/providers/shared_prefs_provider.dart';
@@ -70,5 +71,59 @@ void main() {
     await tester.pumpAndSettle();
     expect(fake.loaded, source);
     expect(find.text('Model loaded'), findsOneWidget);
+  });
+
+  testWidgets('OpenRouter connect flow saves exchanged key', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    Uri? launchedUri;
+    String? exchangedCode;
+    String? exchangedVerifier;
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          sharedPreferencesProvider.overrideWith(
+            (ref) async => SharedPreferences.getInstance(),
+          ),
+          openRouterAuthLauncherProvider.overrideWithValue((uri) async {
+            launchedUri = uri;
+            return true;
+          }),
+          openRouterCodeExchangeProvider.overrideWithValue(
+            ({required code, required verifier}) async {
+              exchangedCode = code;
+              exchangedVerifier = verifier;
+              return 'sk-or-test';
+            },
+          ),
+        ],
+        child: const MaterialApp(home: AiEngineScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(
+      find.bySubtype<DropdownButtonFormField<AiProvider>>().first,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('OpenRouter').last);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Connect with OpenRouter'));
+    await tester.pumpAndSettle();
+    expect(launchedUri?.host, 'openrouter.ai');
+    expect(launchedUri?.path, '/auth');
+
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Authorization code'),
+      'the-code',
+    );
+    await tester.tap(find.text('Connect'));
+    await tester.pumpAndSettle();
+
+    expect(exchangedCode, 'the-code');
+    expect(exchangedVerifier, isNotEmpty);
+    final keyField = tester.widget<TextField>(find.byType(TextField).first);
+    expect(keyField.controller?.text, 'sk-or-test');
   });
 }

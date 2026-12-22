@@ -27,6 +27,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   List<dynamic> _events = const [];
   Set<DateTime> _busyDays = {};
   bool _loading = false;
+  bool _sending = false;
   final TextEditingController _controller = TextEditingController();
 
   late AnimationController _introController;
@@ -89,14 +90,25 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
 
   Future<void> _send() async {
     final text = _controller.text.trim();
-    if (text.isEmpty) return;
+    if (text.isEmpty || _sending) return;
     _controller.clear();
-    final chatRepo = ref.read(chatRepositoryProvider);
-    final thread = await chatRepo.createThread(title: null);
-    await chatRepo.sendMessage(thread.id, text);
-    ref.invalidate(threadsProvider);
-    if (!mounted) return;
-    Navigator.of(context).pushNamed('/chat', arguments: thread.id);
+    setState(() => _sending = true);
+    try {
+      final chatRepo = ref.read(chatRepositoryProvider);
+      final thread = await chatRepo.createThread(title: null);
+      await chatRepo.sendMessage(thread.id, text);
+      ref.invalidate(threadsProvider);
+      if (!mounted) return;
+      Navigator.of(context).pushNamed('/chat', arguments: thread.id);
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Failed to send: $e')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
   }
 
   void _addEvent() {

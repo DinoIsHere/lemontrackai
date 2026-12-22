@@ -50,6 +50,14 @@ class LlamaDartEngine extends GuardedLemonEngine {
   void disposeModel() {
     final engine = _engine;
     _engine = null;
-    if (engine != null) unawaited(engine.dispose());
+    if (engine != null) {
+      unawaited(() async {
+        try {
+          await engine.dispose();
+        } catch (_) {
+          // Teardown errors are unobservable; never leak them async.
+        }
+      }());
+    }
   }
 }

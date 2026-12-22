@@ -4,21 +4,29 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:lemontrackai/core/local_engine/lemon_engine.dart';
 
 class FakeEngine extends GuardedLemonEngine {
-  FakeEngine({this.failInit = false, this.hangGenerate = false});
+  FakeEngine({
+    this.failInit = false,
+    this.hangGenerate = false,
+    this.loadGate,
+  });
 
   final bool failInit;
   final bool hangGenerate;
+  final Completer<void>? loadGate;
+  bool throwSyncOnGenerate = false;
   StreamController<String>? hangController;
   String? loadedWith;
 
   @override
   Future<void> loadModel(String source) async {
+    if (loadGate != null) await loadGate!.future;
     if (failInit) throw const EngineLoadException('init failed');
     loadedWith = source;
   }
 
   @override
   Stream<String> generateTokens(String prompt) {
+    if (throwSyncOnGenerate) throw StateError('backend boom');
     if (hangGenerate) {
       hangController = StreamController<String>();
       return hangController!.stream;
@@ -70,5 +78,76 @@ void main() {
   test('generate before load throws', () {
     final engine = FakeEngine();
     expect(() => engine.generate('p'), throwsA(isA<StateError>()));
+  });
+
+  test('load while generating throws and generation survives', () async {
+    final engine = FakeEngine(hangGenerate: true);
+    await engine.load('model.gguf');
+    final pending = engine.generate('p').toList();
+    await expectLater(
+      engine.load('other.gguf'),
+      throwsA(isA<StateError>()),
+    );
+    engine.stop();
+    await pending;
+    expect(engine.isReady, isTrue);
+    expect(engine.loadedSource, 'model.gguf');
+    engine.dispose();
+  });
+
+  test('concurrent load throws', () async {
+    final gate = Completer<void>();
+    final engine = FakeEngine(loadGate: gate);
+    final first = engine.load('a.gguf');
+    await expectLater(engine.load('b.gguf'), throwsA(isA<StateError>()));
+    gate.complete();
+    await first;
+    expect(engine.isReady, isTrue);
+    expect(engine.loadedSource, 'a.gguf');
+    engine.dispose();
+  });
+
+  test('sync backend throw does not wedge the engine', () async {
+    final engine = FakeEngine()..throwSyncOnGenerate = true;
+    await engine.load('model.gguf');
+    expect(() => engine.generate('p'), throwsA(isA<StateError>()));
+    engine.throwSyncOnGenerate = false;
+    final tokens = await engine.generate('p').toList();
+    expect(tokens, ['Hello', ' world']);
+    engine.dispose();
+  });
+
+  test('token arriving after stop is dropped without error', () async {
+    final engine = FakeEngine(hangGenerate: true);
+    await engine.load('model.gguf');
+    final collected = <String>[];
+    final done = Completer<void>();
+    engine.generate('p').listen(
+      collected.add,
+      onDone: done.complete,
+    );
+    engine.stop();
+    engine.hangController!.add('late');
+    await done.future;
+    await pumpEventQueue();
+    expect(collected, isEmpty);
+    engine.dispose();
+  });
+
+  test('stale generation done does not clear busy of newer generation',
+      () async {
+    final engine = FakeEngine(hangGenerate: true);
+    await engine.load('model.gguf');
+    final firstHang = engine.generate('p');
+    final firstController = engine.hangController!;
+    firstHang.listen((_) {});
+    engine.stop();
+    final second = engine.generate('p2').toList();
+    await firstController.close();
+    await pumpEventQueue();
+    expect(() => engine.generate('p3'), throwsA(isA<StateError>()));
+    engine.stop();
+    await second;
+    engine.dispose();
   });
 }

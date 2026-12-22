@@ -43,6 +43,7 @@ abstract class LemonEngine {
 abstract class GuardedLemonEngine implements LemonEngine {
   bool _ready = false;
   bool _busy = false;
+  bool _loading = false;
   bool _disposed = false;
   String? _loadedSource;
 
@@ -58,14 +59,20 @@ abstract class GuardedLemonEngine implements LemonEngine {
   @override
   Future<void> load(String modelSource) async {
     if (_disposed) throw StateError('Engine has been disposed');
+    if (_busy) throw StateError('Engine is already generating');
+    if (_loading) throw StateError('Engine is already loading a model');
+    _loading = true;
+    _ready = false;
     try {
       await loadModel(modelSource);
     } on EngineLoadException {
-      _ready = false;
+      _loadedSource = null;
       rethrow;
     } catch (e) {
-      _ready = false;
+      _loadedSource = null;
       throw EngineLoadException(e.toString());
+    } finally {
+      _loading = false;
     }
     _ready = true;
     _loadedSource = modelSource;
@@ -80,20 +87,39 @@ abstract class GuardedLemonEngine implements LemonEngine {
     _busy = true;
     final controller = StreamController<String>();
     _controller = controller;
-    _subscription = generateTokens(prompt).listen(
-      controller.add,
-      onError: (Object error, StackTrace stackTrace) {
-        _busy = false;
-        if (!controller.isClosed) {
-          controller.addError(error, stackTrace);
-          controller.close();
-        }
-      },
-      onDone: () {
-        _busy = false;
-        if (!controller.isClosed) controller.close();
-      },
-    );
+    try {
+      _subscription = generateTokens(prompt).listen(
+        (token) {
+          if (!controller.isClosed) controller.add(token);
+        },
+        onError: (Object error, StackTrace stackTrace) {
+          if (identical(_controller, controller)) {
+            _busy = false;
+            _subscription = null;
+            _controller = null;
+          }
+          if (!controller.isClosed) {
+            controller.addError(error, stackTrace);
+            controller.close();
+          }
+        },
+        onDone: () {
+          if (identical(_controller, controller)) {
+            _busy = false;
+            _subscription = null;
+            _controller = null;
+          }
+          if (!controller.isClosed) controller.close();
+        },
+      );
+    } catch (_) {
+      // Backend threw synchronously: never leave the engine wedged busy.
+      _busy = false;
+      _controller = null;
+      _subscription = null;
+      if (!controller.isClosed) controller.close();
+      rethrow;
+    }
     return controller.stream;
   }
 
@@ -115,6 +141,11 @@ abstract class GuardedLemonEngine implements LemonEngine {
     if (_disposed) return;
     _disposed = true;
     _ready = false;
+    try {
+      stopModel();
+    } catch (_) {
+      // Best-effort native cancel during teardown.
+    }
     final sub = _subscription;
     _subscription = null;
     _busy = false;

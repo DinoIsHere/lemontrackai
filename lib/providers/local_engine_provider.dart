@@ -3,6 +3,7 @@ import 'package:llamadart/llamadart.dart';
 
 import '../core/local_engine/lemon_engine.dart';
 import '../core/local_engine/llamadart_engine.dart';
+import '../features/models/data/model_store.dart';
 import 'ai_engine_provider.dart';
 
 /// App-wide on-device engine, rebuilt (old instance disposed) whenever the
@@ -28,7 +29,7 @@ final localEngineProvider = Provider<LemonEngine>((ref) {
       temp: settings.$3,
       maxTokens: settings.$4,
     ),
-    storeDirOverride: settings.$5,
+    storeDirResolver: () => resolveStoreDir(settings.$5),
   );
   ref.onDispose(engine.dispose);
   return engine;

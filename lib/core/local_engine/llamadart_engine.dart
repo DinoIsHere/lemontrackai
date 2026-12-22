@@ -1,8 +1,8 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:llamadart/llamadart.dart';
 
-import '../../features/models/data/model_store.dart';
 import 'lemon_engine.dart';
 
 /// [LemonEngine] backed by llamadart (llama.cpp GGUF on-device).
@@ -14,15 +14,16 @@ class LlamaDartEngine extends GuardedLemonEngine {
   LlamaDartEngine({
     this.modelParams = const ModelParams(),
     this.generationParams = const GenerationParams(),
-    this.storeDirOverride,
+    this.storeDirResolver,
   });
 
   final ModelParams modelParams;
   final GenerationParams generationParams;
 
-  /// Model-store override resolved at load time ('' = default store dir).
-  /// Null = llamadart's own default cache (CLI/tests).
-  final String? storeDirOverride;
+  /// Resolves the model-store directory at load time (downloads land
+  /// there). Null = llamadart's own default cache (CLI/tests). Injected
+  /// by the provider layer so `core/` stays free of Flutter plugins.
+  final Future<Directory> Function()? storeDirResolver;
 
   LlamaEngine? _engine;
 
@@ -41,8 +42,8 @@ class LlamaDartEngine extends GuardedLemonEngine {
       }
     }
     String? cacheDir;
-    if (storeDirOverride != null) {
-      cacheDir = (await resolveStoreDir(storeDirOverride!)).path;
+    if (storeDirResolver != null) {
+      cacheDir = (await storeDirResolver!()).path;
     }
     try {
       _engine = await LlamaEngine.load(

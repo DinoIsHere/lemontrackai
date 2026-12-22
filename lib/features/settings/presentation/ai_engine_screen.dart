@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/local_engine/model_locator.dart';
 import '../../../features/chat/data/ai_chat_service.dart';
 import '../../../providers/ai_engine_provider.dart';
+import '../../../providers/local_engine_provider.dart';
 
 class AiEngineScreen extends ConsumerStatefulWidget {
   const AiEngineScreen({super.key});
@@ -18,8 +20,12 @@ class _AiEngineScreenState extends ConsumerState<AiEngineScreen> {
   final _customBaseUrl = TextEditingController();
   final _customApiKey = TextEditingController();
   final _ollamaUrl = TextEditingController();
+  final _localModelSource = TextEditingController();
   List<String> _models = [];
   bool _loadingModels = false;
+  bool _loadingLocal = false;
+  String? _localStatus;
+  bool _localStatusIsError = false;
 
   @override
   void initState() {
@@ -31,6 +37,7 @@ class _AiEngineScreenState extends ConsumerState<AiEngineScreen> {
     _customBaseUrl.text = config.customBaseUrl;
     _customApiKey.text = config.customApiKey;
     _ollamaUrl.text = config.ollamaBaseUrl;
+    _localModelSource.text = config.localModelSource;
   }
 
   @override
@@ -41,7 +48,35 @@ class _AiEngineScreenState extends ConsumerState<AiEngineScreen> {
     _customBaseUrl.dispose();
     _customApiKey.dispose();
     _ollamaUrl.dispose();
+    _localModelSource.dispose();
     super.dispose();
+  }
+
+  Future<void> _loadLocalModel() async {
+    setState(() {
+      _loadingLocal = true;
+      _localStatus = null;
+    });
+    try {
+      final engine = ref.read(localEngineProvider);
+      final resolved = await resolveModelSource(
+        ref.read(aiEngineProvider).localModelSource,
+      );
+      await engine.load(resolved);
+      if (!mounted) return;
+      setState(() {
+        _localStatus = 'Model loaded';
+        _localStatusIsError = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _localStatus = e.toString();
+        _localStatusIsError = true;
+      });
+    } finally {
+      if (mounted) setState(() => _loadingLocal = false);
+    }
   }
 
   Future<void> _fetchModels() async {
@@ -66,7 +101,8 @@ class _AiEngineScreenState extends ConsumerState<AiEngineScreen> {
         backgroundColor: Colors.transparent,
         elevation: 0,
         actions: [
-          if (config.provider != AiProvider.claude)
+          if (config.provider != AiProvider.claude &&
+              config.provider != AiProvider.local)
             IconButton(
               icon: _loadingModels
                   ? const SizedBox(
@@ -100,6 +136,10 @@ class _AiEngineScreenState extends ConsumerState<AiEngineScreen> {
               DropdownMenuItem(
                 value: AiProvider.ollama,
                 child: Text('Ollama (Local)'),
+              ),
+              DropdownMenuItem(
+                value: AiProvider.local,
+                child: Text('Local (on-device)'),
               ),
             ],
             onChanged: (v) {
@@ -292,6 +332,43 @@ class _AiEngineScreenState extends ConsumerState<AiEngineScreen> {
                 border: OutlineInputBorder(),
               ),
             ),
+          ],
+          if (config.provider == AiProvider.local) ...[
+            Text(
+              'Model source',
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              controller: _localModelSource,
+              decoration: const InputDecoration(
+                hintText: 'hf://owner/repo/model.gguf or a .gguf file path',
+                border: OutlineInputBorder(),
+              ),
+              onChanged: notifier.setLocalModelSource,
+            ),
+            const SizedBox(height: 12),
+            ElevatedButton(
+              onPressed: _loadingLocal ? null : _loadLocalModel,
+              child: _loadingLocal
+                  ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Text('Load model'),
+            ),
+            if (_localStatus != null) ...[
+              const SizedBox(height: 8),
+              Text(
+                _localStatus!,
+                style: TextStyle(
+                  color: _localStatusIsError
+                      ? Theme.of(context).colorScheme.error
+                      : null,
+                ),
+              ),
+            ],
           ],
         ],
       ),

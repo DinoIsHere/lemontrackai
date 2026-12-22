@@ -1,5 +1,9 @@
 import 'dart:async';
 
+/// Download progress during [LemonEngine.load]: bytes received so far and
+/// total expected bytes when known. Backend-agnostic (no llamadart types).
+typedef LocalLoadProgress = void Function(int receivedBytes, int? totalBytes);
+
 /// Error surfaced when a local model cannot be loaded.
 class EngineLoadException implements Exception {
   const EngineLoadException(this.message);
@@ -16,8 +20,9 @@ class EngineLoadException implements Exception {
 /// is internal plumbing that yields token deltas.
 abstract class LemonEngine {
   /// Loads [modelSource] (an `hf://` URI, a file path, or a resolved
-  /// file path). Throws [EngineLoadException] on failure.
-  Future<void> load(String modelSource);
+  /// file path), reporting download progress when [onProgress] is given.
+  /// Throws [EngineLoadException] on failure.
+  Future<void> load(String modelSource, {LocalLoadProgress? onProgress});
 
   /// Generates reply tokens for [prompt]. Throws [StateError] when not
   /// loaded, already generating, or disposed.
@@ -57,14 +62,14 @@ abstract class GuardedLemonEngine implements LemonEngine {
   String? get loadedSource => _loadedSource;
 
   @override
-  Future<void> load(String modelSource) async {
+  Future<void> load(String modelSource, {LocalLoadProgress? onProgress}) async {
     if (_disposed) throw StateError('Engine has been disposed');
     if (_busy) throw StateError('Engine is already generating');
     if (_loading) throw StateError('Engine is already loading a model');
     _loading = true;
     _ready = false;
     try {
-      await loadModel(modelSource);
+      await loadModel(modelSource, onProgress);
     } on EngineLoadException {
       _loadedSource = null;
       rethrow;
@@ -157,7 +162,7 @@ abstract class GuardedLemonEngine implements LemonEngine {
   }
 
   /// Backend load. Throw [EngineLoadException] with a readable message.
-  Future<void> loadModel(String modelSource);
+  Future<void> loadModel(String modelSource, LocalLoadProgress? onProgress);
 
   /// Backend generation for an already-templated [prompt].
   Stream<String> generateTokens(String prompt);

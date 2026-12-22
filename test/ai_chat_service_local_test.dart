@@ -15,7 +15,7 @@ class FakeLemonEngine implements LemonEngine {
   String? get loadedSource => loadedSourceArg;
 
   @override
-  Future<void> load(String modelSource) async {
+  Future<void> load(String modelSource, {LocalLoadProgress? onProgress}) async {
     loadedSourceArg = modelSource;
     _ready = true;
   }

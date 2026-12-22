@@ -549,6 +549,74 @@ class _AiEngineScreenState extends ConsumerState<AiEngineScreen> {
                 ),
               ),
             ],
+            const SizedBox(height: 16),
+            Text(
+              'Model settings',
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            const SizedBox(height: 8),
+            DropdownButtonFormField<int>(
+              initialValue: config.localContextSize,
+              items: const [
+                DropdownMenuItem(value: 2048, child: Text('Context 2048')),
+                DropdownMenuItem(value: 4096, child: Text('Context 4096')),
+                DropdownMenuItem(value: 8192, child: Text('Context 8192')),
+                DropdownMenuItem(value: 16384, child: Text('Context 16384')),
+              ],
+              onChanged: (v) {
+                if (v != null) notifier.setLocalContextSize(v);
+              },
+              decoration: const InputDecoration(
+                labelText: 'Context size',
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 12),
+            DropdownButtonFormField<int>(
+              initialValue: config.localThreads,
+              items: const [
+                DropdownMenuItem(value: 0, child: Text('Auto')),
+                DropdownMenuItem(value: 2, child: Text('2 threads')),
+                DropdownMenuItem(value: 4, child: Text('4 threads')),
+                DropdownMenuItem(value: 6, child: Text('6 threads')),
+                DropdownMenuItem(value: 8, child: Text('8 threads')),
+              ],
+              onChanged: (v) {
+                if (v != null) notifier.setLocalThreads(v);
+              },
+              decoration: const InputDecoration(
+                labelText: 'Threads',
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 12),
+            DropdownButtonFormField<int>(
+              initialValue: config.localMaxTokens,
+              items: const [
+                DropdownMenuItem(value: 256, child: Text('256 tokens')),
+                DropdownMenuItem(value: 512, child: Text('512 tokens')),
+                DropdownMenuItem(value: 1024, child: Text('1024 tokens')),
+                DropdownMenuItem(value: 2048, child: Text('2048 tokens')),
+                DropdownMenuItem(value: 4096, child: Text('4096 tokens')),
+              ],
+              onChanged: (v) {
+                if (v != null) notifier.setLocalMaxTokens(v);
+              },
+              decoration: const InputDecoration(
+                labelText: 'Max reply tokens',
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Text('Temperature: ${config.localTemperature.toStringAsFixed(1)}'),
+            Slider(
+              value: config.localTemperature.clamp(0, 2).toDouble(),
+              min: 0,
+              max: 2,
+              divisions: 20,
+              label: config.localTemperature.toStringAsFixed(1),
+              onChanged: notifier.setLocalTemperature,
+            ),
           ],
         ],
       ),

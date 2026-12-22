@@ -20,7 +20,7 @@ class FakeLemonEngine implements LemonEngine {
   String? get loadedSource => loaded;
 
   @override
-  Future<void> load(String modelSource) async {
+  Future<void> load(String modelSource, {LocalLoadProgress? onProgress}) async {
     loaded = modelSource;
     _ready = true;
   }

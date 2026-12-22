@@ -33,6 +33,10 @@ class AiEngineConfig {
     this.ollamaModel = 'llama3.2',
     this.localModelSource =
         'hf://unsloth/SmolLM2-135M-Instruct-GGUF/SmolLM2-135M-Instruct-Q2_K.gguf',
+    this.localContextSize = 4096,
+    this.localThreads = 0,
+    this.localTemperature = 0.7,
+    this.localMaxTokens = 4096,
     this.geminiKey = '',
     this.geminiModel = 'gemini-2.5-flash',
     this.groqKey = '',
@@ -60,6 +64,10 @@ class AiEngineConfig {
   final String ollamaBaseUrl;
   final String ollamaModel;
   final String localModelSource;
+  final int localContextSize;
+  final int localThreads;
+  final double localTemperature;
+  final int localMaxTokens;
   final String geminiKey;
   final String geminiModel;
   final String groqKey;
@@ -87,6 +95,10 @@ class AiEngineConfig {
     String? ollamaBaseUrl,
     String? ollamaModel,
     String? localModelSource,
+    int? localContextSize,
+    int? localThreads,
+    double? localTemperature,
+    int? localMaxTokens,
     String? geminiKey,
     String? geminiModel,
     String? groqKey,
@@ -114,6 +126,10 @@ class AiEngineConfig {
       ollamaBaseUrl: ollamaBaseUrl ?? this.ollamaBaseUrl,
       ollamaModel: ollamaModel ?? this.ollamaModel,
       localModelSource: localModelSource ?? this.localModelSource,
+      localContextSize: localContextSize ?? this.localContextSize,
+      localThreads: localThreads ?? this.localThreads,
+      localTemperature: localTemperature ?? this.localTemperature,
+      localMaxTokens: localMaxTokens ?? this.localMaxTokens,
       geminiKey: geminiKey ?? this.geminiKey,
       geminiModel: geminiModel ?? this.geminiModel,
       groqKey: groqKey ?? this.groqKey,
@@ -150,6 +166,10 @@ class AiEngineNotifier extends StateNotifier<AiEngineConfig> {
   static const _ollamaUrlKey = 'ai_ollama_url';
   static const _ollamaModelKey = 'ai_ollama_model';
   static const _localModelSourceKey = 'ai_local_model_source';
+  static const _localContextSizeKey = 'ai_local_context_size';
+  static const _localThreadsKey = 'ai_local_threads';
+  static const _localTemperatureKey = 'ai_local_temperature';
+  static const _localMaxTokensKey = 'ai_local_max_tokens';
   static const _geminiKey = 'ai_gemini_key';
   static const _geminiModelKey = 'ai_gemini_model';
   static const _groqKey = 'ai_groq_key';
@@ -201,6 +221,10 @@ class AiEngineNotifier extends StateNotifier<AiEngineConfig> {
       ollamaModel: prefs.getString(_ollamaModelKey) ?? 'llama3.2',
       localModelSource: prefs.getString(_localModelSourceKey) ??
           'hf://unsloth/SmolLM2-135M-Instruct-GGUF/SmolLM2-135M-Instruct-Q2_K.gguf',
+      localContextSize: prefs.getInt(_localContextSizeKey) ?? 4096,
+      localThreads: prefs.getInt(_localThreadsKey) ?? 0,
+      localTemperature: prefs.getDouble(_localTemperatureKey) ?? 0.7,
+      localMaxTokens: prefs.getInt(_localMaxTokensKey) ?? 4096,
       geminiKey: prefs.getString(_geminiKey) ?? '',
       geminiModel: prefs.getString(_geminiModelKey) ?? 'gemini-2.5-flash',
       groqKey: prefs.getString(_groqKey) ?? '',
@@ -232,6 +256,10 @@ class AiEngineNotifier extends StateNotifier<AiEngineConfig> {
     await prefs.setString(_ollamaUrlKey, state.ollamaBaseUrl);
     await prefs.setString(_ollamaModelKey, state.ollamaModel);
     await prefs.setString(_localModelSourceKey, state.localModelSource);
+    await prefs.setInt(_localContextSizeKey, state.localContextSize);
+    await prefs.setInt(_localThreadsKey, state.localThreads);
+    await prefs.setDouble(_localTemperatureKey, state.localTemperature);
+    await prefs.setInt(_localMaxTokensKey, state.localMaxTokens);
     await prefs.setString(_geminiKey, state.geminiKey);
     await prefs.setString(_geminiModelKey, state.geminiModel);
     await prefs.setString(_groqKey, state.groqKey);
@@ -308,6 +336,26 @@ class AiEngineNotifier extends StateNotifier<AiEngineConfig> {
 
   void setLocalModelSource(String v) {
     state = state.copyWith(localModelSource: v);
+    _save();
+  }
+
+  void setLocalContextSize(int v) {
+    state = state.copyWith(localContextSize: v);
+    _save();
+  }
+
+  void setLocalThreads(int v) {
+    state = state.copyWith(localThreads: v);
+    _save();
+  }
+
+  void setLocalTemperature(double v) {
+    state = state.copyWith(localTemperature: v);
+    _save();
+  }
+
+  void setLocalMaxTokens(int v) {
+    state = state.copyWith(localMaxTokens: v);
     _save();
   }
 

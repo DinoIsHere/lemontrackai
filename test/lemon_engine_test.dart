@@ -18,10 +18,11 @@ class FakeEngine extends GuardedLemonEngine {
   String? loadedWith;
 
   @override
-  Future<void> loadModel(String source) async {
+  Future<void> loadModel(String source, LocalLoadProgress? onProgress) async {
     if (loadGate != null) await loadGate!.future;
     if (failInit) throw const EngineLoadException('init failed');
     loadedWith = source;
+    onProgress?.call(50, 100);
   }
 
   @override
@@ -78,6 +79,14 @@ void main() {
   test('generate before load throws', () {
     final engine = FakeEngine();
     expect(() => engine.generate('p'), throwsA(isA<StateError>()));
+  });
+
+  test('load forwards download progress', () async {
+    final engine = FakeEngine();
+    final seen = <(int, int?)>[];
+    await engine.load('model.gguf', onProgress: (r, t) => seen.add((r, t)));
+    expect(seen, [(50, 100)]);
+    engine.dispose();
   });
 
   test('load while generating throws and generation survives', () async {

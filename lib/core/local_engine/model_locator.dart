@@ -21,6 +21,9 @@ Future<String> resolveModelSource(
     final dir = documentsDir ?? await getApplicationDocumentsDirectory();
     final name = source.split('/').last;
     final target = File('${dir.path}/$name');
+    // Bundled assets are immutable: if already extracted, never rewrite —
+    // the engine may currently have this file open/mmap'd.
+    if (await target.exists()) return target.path;
     try {
       final data = await rootBundle.load(source);
       final bytes = data.buffer.asUint8List(

@@ -26,4 +26,28 @@ void main() {
         }));
     expect(await resolveModelSource(file.path), file.path);
   });
+
+  testWidgets('asset already extracted is not overwritten', (tester) async {
+    // Real IO + rootBundle need the real async zone inside testWidgets.
+    final result = await tester.runAsync(
+      () async {
+        final dir = await Directory.systemTemp.createTemp('lemon_locator_');
+        try {
+          final target = File('${dir.path}/README.md');
+          await target.writeAsString('sentinel');
+          final resolved = await resolveModelSource(
+            'assets/models/README.md',
+            documentsDir: dir,
+          );
+          final content = await target.readAsString();
+          return (resolved, content, target.path);
+        } finally {
+          await dir.delete(recursive: true);
+        }
+      },
+    );
+    expect(result, isNotNull);
+    expect(result!.$1, result.$3);
+    expect(result.$2, 'sentinel');
+  });
 }

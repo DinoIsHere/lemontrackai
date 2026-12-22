@@ -19,31 +19,31 @@ import '../../../providers/ai_engine_provider.dart';
     case AiProvider.groq:
       return (
         label: 'Groq',
-        baseUrl: 'https://api.groq.com/openai/v1',
+        baseUrl: 'https://api.groq.com/openai',
         defaultModel: 'llama-3.3-70b-versatile',
       );
     case AiProvider.mistral:
       return (
         label: 'Mistral',
-        baseUrl: 'https://api.mistral.ai/v1',
+        baseUrl: 'https://api.mistral.ai',
         defaultModel: 'mistral-large-latest',
       );
     case AiProvider.deepseek:
       return (
         label: 'DeepSeek',
-        baseUrl: 'https://api.deepseek.com/v1',
+        baseUrl: 'https://api.deepseek.com',
         defaultModel: 'deepseek-chat',
       );
     case AiProvider.xai:
       return (
         label: 'xAI',
-        baseUrl: 'https://api.x.ai/v1',
+        baseUrl: 'https://api.x.ai',
         defaultModel: 'grok-4',
       );
     case AiProvider.together:
       return (
         label: 'Together',
-        baseUrl: 'https://api.together.xyz/v1',
+        baseUrl: 'https://api.together.xyz',
         defaultModel: 'meta-llama/Llama-3.3-70B-Instruct-Turbo',
       );
     default:
@@ -81,7 +81,17 @@ Future<String> sendOpenAiCompatibleMessage(
       'stream': false,
     },
   );
-  return response.data['choices'][0]['message']['content'] as String;
+  final data = response.data;
+  final choices = data is Map ? data['choices'] : null;
+  if (choices is! List || choices.isEmpty) {
+    throw Exception('Unexpected response from model provider: no choices');
+  }
+  final messageMap = (choices.first as Map?)?['message'] as Map?;
+  final content = messageMap?['content'];
+  if (content is! String) {
+    throw Exception('Unexpected response from model provider: empty content');
+  }
+  return content;
 }
 
 /// Shared `GET /v1/models` for OpenAI-compatible endpoints.
@@ -90,25 +100,21 @@ Future<List<String>> fetchOpenAiCompatibleModels(
   required String baseUrl,
   required String apiKey,
 }) async {
-  try {
-    final headers = <String, dynamic>{};
-    if (apiKey.isNotEmpty) {
-      headers['Authorization'] = 'Bearer $apiKey';
-    }
-    final response = await dio.get(
-      '${_trimSlash(baseUrl)}/v1/models',
-      options: Options(headers: headers),
-    );
-    final data = response.data['data'] as List? ?? [];
-    final models = data.map((e) => e['id'].toString()).toList();
-    if (models.isEmpty && response.data is List) {
-      return (response.data as List).map((e) => e.toString()).toList();
-    }
-    models.sort();
-    return models;
-  } catch (_) {
-    return [];
+  final headers = <String, dynamic>{};
+  if (apiKey.isNotEmpty) {
+    headers['Authorization'] = 'Bearer $apiKey';
   }
+  final response = await dio.get(
+    '${_trimSlash(baseUrl)}/v1/models',
+    options: Options(headers: headers),
+  );
+  final data = response.data['data'] as List? ?? [];
+  final models = data.map((e) => e['id'].toString()).toList();
+  if (models.isEmpty && response.data is List) {
+    return (response.data as List).map((e) => e.toString()).toList();
+  }
+  models.sort();
+  return models.toSet().toList();
 }
 
 class AIChatService {

@@ -4,20 +4,44 @@ import 'package:lemontrackai/providers/ai_engine_provider.dart';
 
 void main() {
   test('preset table covers the six new BYOK providers exactly', () {
+    // Bases carry NO trailing /v1: the shared helper appends
+    // /v1/chat/completions (regression: double-/v1 404s).
     expect(presetFor(AiProvider.gemini)?.baseUrl,
         'https://generativelanguage.googleapis.com/v1beta/openai');
     expect(presetFor(AiProvider.gemini)?.defaultModel, 'gemini-2.5-flash');
-    expect(presetFor(AiProvider.groq)?.baseUrl, 'https://api.groq.com/openai/v1');
+    expect(presetFor(AiProvider.groq)?.baseUrl, 'https://api.groq.com/openai');
     expect(presetFor(AiProvider.groq)?.defaultModel,
         'llama-3.3-70b-versatile');
-    expect(presetFor(AiProvider.mistral)?.baseUrl, 'https://api.mistral.ai/v1');
+    expect(presetFor(AiProvider.mistral)?.baseUrl, 'https://api.mistral.ai');
     expect(presetFor(AiProvider.mistral)?.defaultModel, 'mistral-large-latest');
-    expect(presetFor(AiProvider.deepseek)?.baseUrl, 'https://api.deepseek.com/v1');
+    expect(presetFor(AiProvider.deepseek)?.baseUrl, 'https://api.deepseek.com');
     expect(presetFor(AiProvider.deepseek)?.defaultModel, 'deepseek-chat');
-    expect(presetFor(AiProvider.xai)?.baseUrl, 'https://api.x.ai/v1');
+    expect(presetFor(AiProvider.xai)?.baseUrl, 'https://api.x.ai');
     expect(presetFor(AiProvider.xai)?.defaultModel, 'grok-4');
     expect(presetFor(AiProvider.together)?.baseUrl,
-        'https://api.together.xyz/v1');
+        'https://api.together.xyz');
+    final composed = {
+      for (final p in [
+        AiProvider.gemini,
+        AiProvider.groq,
+        AiProvider.mistral,
+        AiProvider.deepseek,
+        AiProvider.xai,
+        AiProvider.together,
+      ])
+        '${presetFor(p)!.baseUrl}/v1/chat/completions',
+    };
+    expect(
+      composed,
+      {
+        'https://generativelanguage.googleapis.com/v1beta/openai/v1/chat/completions',
+        'https://api.groq.com/openai/v1/chat/completions',
+        'https://api.mistral.ai/v1/chat/completions',
+        'https://api.deepseek.com/v1/chat/completions',
+        'https://api.x.ai/v1/chat/completions',
+        'https://api.together.xyz/v1/chat/completions',
+      },
+    );
     expect(presetFor(AiProvider.together)?.defaultModel,
         'meta-llama/Llama-3.3-70B-Instruct-Turbo');
 

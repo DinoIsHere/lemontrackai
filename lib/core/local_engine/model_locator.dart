@@ -15,7 +15,11 @@ Future<String> resolveModelSource(
   String source, {
   Directory? documentsDir,
 }) async {
-  if (source.startsWith('hf://')) return source;
+  if (source.startsWith('hf://') ||
+      source.startsWith('https://') ||
+      source.startsWith('http://')) {
+    return source;
+  }
 
   if (source.startsWith('assets/')) {
     final dir = documentsDir ?? await getApplicationDocumentsDirectory();

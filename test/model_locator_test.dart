@@ -11,6 +11,13 @@ void main() {
     expect(await resolveModelSource(source), source);
   });
 
+  test('http(s) URLs pass through unchanged', () async {
+    const https = 'https://example.com/models/model.gguf';
+    const http = 'http://localhost:8080/model.gguf';
+    expect(await resolveModelSource(https), https);
+    expect(await resolveModelSource(http), http);
+  });
+
   test('missing file path throws EngineLoadException', () async {
     await expectLater(
       resolveModelSource('no/such/model.gguf'),

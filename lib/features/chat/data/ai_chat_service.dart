@@ -1,10 +1,14 @@
 import 'package:dio/dio.dart';
+import '../../../core/local_engine/chat_template.dart';
+import '../../../core/local_engine/lemon_engine.dart';
+import '../../../core/local_engine/model_locator.dart';
 import '../../../providers/ai_engine_provider.dart';
 
 class AIChatService {
-  AIChatService(this.config);
+  AIChatService(this.config, {this.localEngine});
 
   final AiEngineConfig config;
+  final LemonEngine? localEngine;
   final _dio = Dio();
 
   Future<List<String>> fetchModels() async {
@@ -18,6 +22,8 @@ class AIChatService {
       case AiProvider.ollama:
         return _fetchOllamaModels();
       case AiProvider.claude:
+        return [];
+      case AiProvider.local:
         return [];
     }
   }
@@ -34,7 +40,37 @@ class AIChatService {
         return _sendCustom(message, history);
       case AiProvider.ollama:
         return _sendOllama(message, history);
+      case AiProvider.local:
+        return _sendLocal(message, history);
     }
+  }
+
+  Future<String> _sendLocal(
+    String message,
+    List<Map<String, String>> history,
+  ) async {
+    final engine = localEngine;
+    if (engine == null) {
+      throw Exception(
+        'Local model not loaded. Open AI Engine settings and load a model.',
+      );
+    }
+    final resolved = await resolveModelSource(config.localModelSource);
+    if (!engine.isReady || engine.loadedSource != resolved) {
+      await engine.load(resolved);
+    }
+    final messages = <({String role, String content})>[
+      for (final h in history)
+        (role: h['role'] ?? 'user', content: h['content'] ?? ''),
+      (role: 'user', content: message),
+    ];
+    final prompt = buildChatPrompt(messages);
+    if (prompt.isEmpty) return '';
+    final buffer = StringBuffer();
+    await for (final token in engine.generate(prompt)) {
+      buffer.write(token);
+    }
+    return buffer.toString();
   }
 
   Future<String> _sendOpenAI(String message, List<Map<String, String>> history) async {

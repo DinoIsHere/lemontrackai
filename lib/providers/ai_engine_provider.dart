@@ -2,7 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'shared_prefs_provider.dart';
 
-enum AiProvider { openAi, claude, openRouter, custom, ollama }
+enum AiProvider { openAi, claude, openRouter, custom, ollama, local }
 
 class AiEngineConfig {
   const AiEngineConfig({
@@ -18,6 +18,8 @@ class AiEngineConfig {
     this.customModel = 'llama-3.1-8b-instruct',
     this.ollamaBaseUrl = 'http://localhost:11434',
     this.ollamaModel = 'llama3.2',
+    this.localModelSource =
+        'hf://unsloth/SmolLM2-135M-Instruct-GGUF/SmolLM2-135M-Instruct-Q2_K.gguf',
   });
 
   final AiProvider provider;
@@ -32,6 +34,7 @@ class AiEngineConfig {
   final String customModel;
   final String ollamaBaseUrl;
   final String ollamaModel;
+  final String localModelSource;
 
   AiEngineConfig copyWith({
     AiProvider? provider,
@@ -46,6 +49,7 @@ class AiEngineConfig {
     String? customModel,
     String? ollamaBaseUrl,
     String? ollamaModel,
+    String? localModelSource,
   }) {
     return AiEngineConfig(
       provider: provider ?? this.provider,
@@ -60,6 +64,7 @@ class AiEngineConfig {
       customModel: customModel ?? this.customModel,
       ollamaBaseUrl: ollamaBaseUrl ?? this.ollamaBaseUrl,
       ollamaModel: ollamaModel ?? this.ollamaModel,
+      localModelSource: localModelSource ?? this.localModelSource,
     );
   }
 }
@@ -83,6 +88,7 @@ class AiEngineNotifier extends StateNotifier<AiEngineConfig> {
   static const _customModelKey = 'ai_custom_model';
   static const _ollamaUrlKey = 'ai_ollama_url';
   static const _ollamaModelKey = 'ai_ollama_model';
+  static const _localModelSourceKey = 'ai_local_model_source';
 
   Future<void> _load() async {
     final prefs = await _ref.read(sharedPreferencesProvider.future);
@@ -92,6 +98,7 @@ class AiEngineNotifier extends StateNotifier<AiEngineConfig> {
     if (providerStr == 'openrouter') provider = AiProvider.openRouter;
     if (providerStr == 'custom') provider = AiProvider.custom;
     if (providerStr == 'ollama') provider = AiProvider.ollama;
+    if (providerStr == 'local') provider = AiProvider.local;
 
     state = AiEngineConfig(
       provider: provider,
@@ -106,6 +113,8 @@ class AiEngineNotifier extends StateNotifier<AiEngineConfig> {
       customModel: prefs.getString(_customModelKey) ?? 'llama-3.1-8b-instruct',
       ollamaBaseUrl: prefs.getString(_ollamaUrlKey) ?? 'http://localhost:11434',
       ollamaModel: prefs.getString(_ollamaModelKey) ?? 'llama3.2',
+      localModelSource: prefs.getString(_localModelSourceKey) ??
+          'hf://unsloth/SmolLM2-135M-Instruct-GGUF/SmolLM2-135M-Instruct-Q2_K.gguf',
     );
   }
 
@@ -116,6 +125,7 @@ class AiEngineNotifier extends StateNotifier<AiEngineConfig> {
     if (state.provider == AiProvider.openRouter) providerStr = 'openrouter';
     if (state.provider == AiProvider.custom) providerStr = 'custom';
     if (state.provider == AiProvider.ollama) providerStr = 'ollama';
+    if (state.provider == AiProvider.local) providerStr = 'local';
     await prefs.setString(_providerKey, providerStr);
     await prefs.setString(_openAiKey, state.openAiKey);
     await prefs.setString(_openAiModelKey, state.openAiModel);
@@ -128,6 +138,7 @@ class AiEngineNotifier extends StateNotifier<AiEngineConfig> {
     await prefs.setString(_customModelKey, state.customModel);
     await prefs.setString(_ollamaUrlKey, state.ollamaBaseUrl);
     await prefs.setString(_ollamaModelKey, state.ollamaModel);
+    await prefs.setString(_localModelSourceKey, state.localModelSource);
   }
 
   void setProvider(AiProvider provider) {
@@ -187,6 +198,11 @@ class AiEngineNotifier extends StateNotifier<AiEngineConfig> {
 
   void setOllamaModel(String v) {
     state = state.copyWith(ollamaModel: v);
+    _save();
+  }
+
+  void setLocalModelSource(String v) {
+    state = state.copyWith(localModelSource: v);
     _save();
   }
 }

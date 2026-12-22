@@ -5,7 +5,9 @@ import 'package:lemontrackai/core/local_engine/lemon_engine.dart';
 import 'package:lemontrackai/features/settings/presentation/ai_engine_screen.dart';
 import 'package:lemontrackai/features/settings/data/openrouter_oauth.dart';
 import 'package:lemontrackai/providers/ai_engine_provider.dart';
+import 'package:lemontrackai/features/models/data/model_store.dart';
 import 'package:lemontrackai/providers/local_engine_provider.dart';
+import 'package:lemontrackai/providers/model_manager_provider.dart';
 import 'package:lemontrackai/providers/shared_prefs_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -36,11 +38,35 @@ class FakeLemonEngine implements LemonEngine {
   void dispose() {}
 }
 
+class FakeManagerNotifier extends ModelManagerNotifier {
+  FakeManagerNotifier(super.ref);
+
+  static List<InstalledModel> items = [];
+  static String? deletedPath;
+
+  @override
+  Future<void> refresh() async {
+    state = AsyncData(List<InstalledModel>.of(items));
+  }
+
+  @override
+  Future<void> delete(String path) async {
+    deletedPath = path;
+    items = items.where((m) => m.path != path).toList();
+    await refresh();
+  }
+}
+
 void main() {
   testWidgets('selecting Local (on-device) shows model source and loads',
       (tester) async {
+    tester.view.physicalSize = const Size(900, 2600);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
     SharedPreferences.setMockInitialValues({});
     final fake = FakeLemonEngine();
+    FakeManagerNotifier.items = [];
 
     await tester.pumpWidget(
       ProviderScope(
@@ -49,6 +75,9 @@ void main() {
             (ref) async => SharedPreferences.getInstance(),
           ),
           localEngineProvider.overrideWithValue(fake),
+          modelManagerProvider.overrideWith(
+            (ref) => FakeManagerNotifier(ref),
+          ),
         ],
         child: const MaterialApp(home: AiEngineScreen()),
       ),
@@ -64,7 +93,7 @@ void main() {
 
     const source =
         'hf://unsloth/SmolLM2-135M-Instruct-GGUF/SmolLM2-135M-Instruct-Q2_K.gguf';
-    final field = tester.widget<TextField>(find.byType(TextField));
+    final field = tester.widget<TextField>(find.byType(TextField).first);
     expect(field.controller?.text, source);
 
     await tester.tap(find.text('Load model'));
@@ -125,5 +154,52 @@ void main() {
     expect(exchangedVerifier, isNotEmpty);
     final keyField = tester.widget<TextField>(find.byType(TextField).first);
     expect(keyField.controller?.text, 'sk-or-test');
+  });
+
+  testWidgets('local section lists installed models and deletes',
+      (tester) async {
+    tester.view.physicalSize = const Size(900, 2600);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    SharedPreferences.setMockInitialValues({});
+    FakeManagerNotifier.items = const [
+      InstalledModel(
+        name: 'fake-model.gguf',
+        path: '/store/fake-model.gguf',
+        sizeBytes: 1234,
+      ),
+    ];
+    FakeManagerNotifier.deletedPath = null;
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          sharedPreferencesProvider.overrideWith(
+            (ref) async => SharedPreferences.getInstance(),
+          ),
+          localEngineProvider.overrideWithValue(FakeLemonEngine()),
+          modelManagerProvider.overrideWith(
+            (ref) => FakeManagerNotifier(ref),
+          ),
+        ],
+        child: const MaterialApp(home: AiEngineScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(
+      find.bySubtype<DropdownButtonFormField<AiProvider>>().first,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Local (on-device)').last);
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('fake-model.gguf'), findsWidgets);
+
+    await tester.tap(find.byIcon(Icons.delete_outline));
+    await tester.pumpAndSettle();
+    expect(FakeManagerNotifier.deletedPath, '/store/fake-model.gguf');
+    expect(find.textContaining('fake-model.gguf'), findsNothing);
   });
 }

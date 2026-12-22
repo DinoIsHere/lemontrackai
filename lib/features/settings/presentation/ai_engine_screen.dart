@@ -21,6 +21,12 @@ class _AiEngineScreenState extends ConsumerState<AiEngineScreen> {
   final _customApiKey = TextEditingController();
   final _ollamaUrl = TextEditingController();
   final _localModelSource = TextEditingController();
+  final _geminiKey = TextEditingController();
+  final _groqKey = TextEditingController();
+  final _mistralKey = TextEditingController();
+  final _deepseekKey = TextEditingController();
+  final _xaiKey = TextEditingController();
+  final _togetherKey = TextEditingController();
   List<String> _models = [];
   bool _loadingModels = false;
   bool _loadingLocal = false;
@@ -38,6 +44,12 @@ class _AiEngineScreenState extends ConsumerState<AiEngineScreen> {
     _customApiKey.text = config.customApiKey;
     _ollamaUrl.text = config.ollamaBaseUrl;
     _localModelSource.text = config.localModelSource;
+    _geminiKey.text = config.geminiKey;
+    _groqKey.text = config.groqKey;
+    _mistralKey.text = config.mistralKey;
+    _deepseekKey.text = config.deepseekKey;
+    _xaiKey.text = config.xaiKey;
+    _togetherKey.text = config.togetherKey;
   }
 
   @override
@@ -49,7 +61,61 @@ class _AiEngineScreenState extends ConsumerState<AiEngineScreen> {
     _customApiKey.dispose();
     _ollamaUrl.dispose();
     _localModelSource.dispose();
+    _geminiKey.dispose();
+    _groqKey.dispose();
+    _mistralKey.dispose();
+    _deepseekKey.dispose();
+    _xaiKey.dispose();
+    _togetherKey.dispose();
     super.dispose();
+  }
+
+  Widget _presetKeyField(
+    String label,
+    TextEditingController controller,
+    ValueChanged<String> onChanged,
+  ) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          '$label API Key',
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
+        const SizedBox(height: 8),
+        TextField(
+          controller: controller,
+          obscureText: true,
+          decoration: const InputDecoration(border: OutlineInputBorder()),
+          onChanged: onChanged,
+        ),
+      ],
+    );
+  }
+
+  Widget _presetModelDropdown(
+    String currentModel,
+    ValueChanged<String> onChanged,
+  ) {
+    return DropdownButtonFormField<String>(
+      initialValue: _models.contains(currentModel)
+          ? currentModel
+          : (currentModel.isNotEmpty ? currentModel : null),
+      items: [
+        if (currentModel.isNotEmpty && !_models.contains(currentModel))
+          DropdownMenuItem(value: currentModel, child: Text(currentModel)),
+        ..._models.map(
+          (m) => DropdownMenuItem(value: m, child: Text(m)),
+        ),
+      ],
+      onChanged: (v) {
+        if (v != null) onChanged(v);
+      },
+      decoration: const InputDecoration(
+        labelText: 'Model',
+        border: OutlineInputBorder(),
+      ),
+    );
   }
 
   Future<void> _loadLocalModel() async {
@@ -141,6 +207,12 @@ class _AiEngineScreenState extends ConsumerState<AiEngineScreen> {
                 value: AiProvider.local,
                 child: Text('Local (on-device)'),
               ),
+              DropdownMenuItem(value: AiProvider.gemini, child: Text('Gemini')),
+              DropdownMenuItem(value: AiProvider.groq, child: Text('Groq')),
+              DropdownMenuItem(value: AiProvider.mistral, child: Text('Mistral')),
+              DropdownMenuItem(value: AiProvider.deepseek, child: Text('DeepSeek')),
+              DropdownMenuItem(value: AiProvider.xai, child: Text('xAI')),
+              DropdownMenuItem(value: AiProvider.together, child: Text('Together')),
             ],
             onChanged: (v) {
               if (v != null) {
@@ -332,6 +404,36 @@ class _AiEngineScreenState extends ConsumerState<AiEngineScreen> {
                 border: OutlineInputBorder(),
               ),
             ),
+          ],
+          if (config.provider == AiProvider.gemini) ...[
+            _presetKeyField('Gemini', _geminiKey, notifier.setGeminiKey),
+            const SizedBox(height: 12),
+            _presetModelDropdown(config.geminiModel, notifier.setGeminiModel),
+          ],
+          if (config.provider == AiProvider.groq) ...[
+            _presetKeyField('Groq', _groqKey, notifier.setGroqKey),
+            const SizedBox(height: 12),
+            _presetModelDropdown(config.groqModel, notifier.setGroqModel),
+          ],
+          if (config.provider == AiProvider.mistral) ...[
+            _presetKeyField('Mistral', _mistralKey, notifier.setMistralKey),
+            const SizedBox(height: 12),
+            _presetModelDropdown(config.mistralModel, notifier.setMistralModel),
+          ],
+          if (config.provider == AiProvider.deepseek) ...[
+            _presetKeyField('DeepSeek', _deepseekKey, notifier.setDeepseekKey),
+            const SizedBox(height: 12),
+            _presetModelDropdown(config.deepseekModel, notifier.setDeepseekModel),
+          ],
+          if (config.provider == AiProvider.xai) ...[
+            _presetKeyField('xAI', _xaiKey, notifier.setXaiKey),
+            const SizedBox(height: 12),
+            _presetModelDropdown(config.xaiModel, notifier.setXaiModel),
+          ],
+          if (config.provider == AiProvider.together) ...[
+            _presetKeyField('Together', _togetherKey, notifier.setTogetherKey),
+            const SizedBox(height: 12),
+            _presetModelDropdown(config.togetherModel, notifier.setTogetherModel),
           ],
           if (config.provider == AiProvider.local) ...[
             Text(

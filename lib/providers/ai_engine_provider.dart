@@ -2,7 +2,20 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'shared_prefs_provider.dart';
 
-enum AiProvider { openAi, claude, openRouter, custom, ollama, local }
+enum AiProvider {
+  openAi,
+  claude,
+  openRouter,
+  custom,
+  ollama,
+  local,
+  gemini,
+  groq,
+  mistral,
+  deepseek,
+  xai,
+  together,
+}
 
 class AiEngineConfig {
   const AiEngineConfig({
@@ -20,6 +33,18 @@ class AiEngineConfig {
     this.ollamaModel = 'llama3.2',
     this.localModelSource =
         'hf://unsloth/SmolLM2-135M-Instruct-GGUF/SmolLM2-135M-Instruct-Q2_K.gguf',
+    this.geminiKey = '',
+    this.geminiModel = 'gemini-2.5-flash',
+    this.groqKey = '',
+    this.groqModel = 'llama-3.3-70b-versatile',
+    this.mistralKey = '',
+    this.mistralModel = 'mistral-large-latest',
+    this.deepseekKey = '',
+    this.deepseekModel = 'deepseek-chat',
+    this.xaiKey = '',
+    this.xaiModel = 'grok-4',
+    this.togetherKey = '',
+    this.togetherModel = 'meta-llama/Llama-3.3-70B-Instruct-Turbo',
   });
 
   final AiProvider provider;
@@ -35,6 +60,18 @@ class AiEngineConfig {
   final String ollamaBaseUrl;
   final String ollamaModel;
   final String localModelSource;
+  final String geminiKey;
+  final String geminiModel;
+  final String groqKey;
+  final String groqModel;
+  final String mistralKey;
+  final String mistralModel;
+  final String deepseekKey;
+  final String deepseekModel;
+  final String xaiKey;
+  final String xaiModel;
+  final String togetherKey;
+  final String togetherModel;
 
   AiEngineConfig copyWith({
     AiProvider? provider,
@@ -50,6 +87,18 @@ class AiEngineConfig {
     String? ollamaBaseUrl,
     String? ollamaModel,
     String? localModelSource,
+    String? geminiKey,
+    String? geminiModel,
+    String? groqKey,
+    String? groqModel,
+    String? mistralKey,
+    String? mistralModel,
+    String? deepseekKey,
+    String? deepseekModel,
+    String? xaiKey,
+    String? xaiModel,
+    String? togetherKey,
+    String? togetherModel,
   }) {
     return AiEngineConfig(
       provider: provider ?? this.provider,
@@ -65,6 +114,18 @@ class AiEngineConfig {
       ollamaBaseUrl: ollamaBaseUrl ?? this.ollamaBaseUrl,
       ollamaModel: ollamaModel ?? this.ollamaModel,
       localModelSource: localModelSource ?? this.localModelSource,
+      geminiKey: geminiKey ?? this.geminiKey,
+      geminiModel: geminiModel ?? this.geminiModel,
+      groqKey: groqKey ?? this.groqKey,
+      groqModel: groqModel ?? this.groqModel,
+      mistralKey: mistralKey ?? this.mistralKey,
+      mistralModel: mistralModel ?? this.mistralModel,
+      deepseekKey: deepseekKey ?? this.deepseekKey,
+      deepseekModel: deepseekModel ?? this.deepseekModel,
+      xaiKey: xaiKey ?? this.xaiKey,
+      xaiModel: xaiModel ?? this.xaiModel,
+      togetherKey: togetherKey ?? this.togetherKey,
+      togetherModel: togetherModel ?? this.togetherModel,
     );
   }
 }
@@ -89,16 +150,41 @@ class AiEngineNotifier extends StateNotifier<AiEngineConfig> {
   static const _ollamaUrlKey = 'ai_ollama_url';
   static const _ollamaModelKey = 'ai_ollama_model';
   static const _localModelSourceKey = 'ai_local_model_source';
+  static const _geminiKey = 'ai_gemini_key';
+  static const _geminiModelKey = 'ai_gemini_model';
+  static const _groqKey = 'ai_groq_key';
+  static const _groqModelKey = 'ai_groq_model';
+  static const _mistralKey = 'ai_mistral_key';
+  static const _mistralModelKey = 'ai_mistral_model';
+  static const _deepseekKey = 'ai_deepseek_key';
+  static const _deepseekModelKey = 'ai_deepseek_model';
+  static const _xaiKey = 'ai_xai_key';
+  static const _xaiModelKey = 'ai_xai_model';
+  static const _togetherKey = 'ai_together_key';
+  static const _togetherModelKey = 'ai_together_model';
+
+  static const _providerNames = {
+    AiProvider.openAi: 'openai',
+    AiProvider.claude: 'claude',
+    AiProvider.openRouter: 'openrouter',
+    AiProvider.custom: 'custom',
+    AiProvider.ollama: 'ollama',
+    AiProvider.local: 'local',
+    AiProvider.gemini: 'gemini',
+    AiProvider.groq: 'groq',
+    AiProvider.mistral: 'mistral',
+    AiProvider.deepseek: 'deepseek',
+    AiProvider.xai: 'xai',
+    AiProvider.together: 'together',
+  };
 
   Future<void> _load() async {
     final prefs = await _ref.read(sharedPreferencesProvider.future);
     final providerStr = prefs.getString(_providerKey);
-    AiProvider provider = AiProvider.openAi;
-    if (providerStr == 'claude') provider = AiProvider.claude;
-    if (providerStr == 'openrouter') provider = AiProvider.openRouter;
-    if (providerStr == 'custom') provider = AiProvider.custom;
-    if (providerStr == 'ollama') provider = AiProvider.ollama;
-    if (providerStr == 'local') provider = AiProvider.local;
+    var provider = AiProvider.openAi;
+    for (final entry in _providerNames.entries) {
+      if (providerStr == entry.value) provider = entry.key;
+    }
 
     state = AiEngineConfig(
       provider: provider,
@@ -115,18 +201,25 @@ class AiEngineNotifier extends StateNotifier<AiEngineConfig> {
       ollamaModel: prefs.getString(_ollamaModelKey) ?? 'llama3.2',
       localModelSource: prefs.getString(_localModelSourceKey) ??
           'hf://unsloth/SmolLM2-135M-Instruct-GGUF/SmolLM2-135M-Instruct-Q2_K.gguf',
+      geminiKey: prefs.getString(_geminiKey) ?? '',
+      geminiModel: prefs.getString(_geminiModelKey) ?? 'gemini-2.5-flash',
+      groqKey: prefs.getString(_groqKey) ?? '',
+      groqModel: prefs.getString(_groqModelKey) ?? 'llama-3.3-70b-versatile',
+      mistralKey: prefs.getString(_mistralKey) ?? '',
+      mistralModel: prefs.getString(_mistralModelKey) ?? 'mistral-large-latest',
+      deepseekKey: prefs.getString(_deepseekKey) ?? '',
+      deepseekModel: prefs.getString(_deepseekModelKey) ?? 'deepseek-chat',
+      xaiKey: prefs.getString(_xaiKey) ?? '',
+      xaiModel: prefs.getString(_xaiModelKey) ?? 'grok-4',
+      togetherKey: prefs.getString(_togetherKey) ?? '',
+      togetherModel: prefs.getString(_togetherModelKey) ??
+          'meta-llama/Llama-3.3-70B-Instruct-Turbo',
     );
   }
 
   Future<void> _save() async {
     final prefs = await _ref.read(sharedPreferencesProvider.future);
-    String providerStr = 'openai';
-    if (state.provider == AiProvider.claude) providerStr = 'claude';
-    if (state.provider == AiProvider.openRouter) providerStr = 'openrouter';
-    if (state.provider == AiProvider.custom) providerStr = 'custom';
-    if (state.provider == AiProvider.ollama) providerStr = 'ollama';
-    if (state.provider == AiProvider.local) providerStr = 'local';
-    await prefs.setString(_providerKey, providerStr);
+    await prefs.setString(_providerKey, _providerNames[state.provider]!);
     await prefs.setString(_openAiKey, state.openAiKey);
     await prefs.setString(_openAiModelKey, state.openAiModel);
     await prefs.setString(_claudeKey, state.claudeKey);
@@ -139,6 +232,18 @@ class AiEngineNotifier extends StateNotifier<AiEngineConfig> {
     await prefs.setString(_ollamaUrlKey, state.ollamaBaseUrl);
     await prefs.setString(_ollamaModelKey, state.ollamaModel);
     await prefs.setString(_localModelSourceKey, state.localModelSource);
+    await prefs.setString(_geminiKey, state.geminiKey);
+    await prefs.setString(_geminiModelKey, state.geminiModel);
+    await prefs.setString(_groqKey, state.groqKey);
+    await prefs.setString(_groqModelKey, state.groqModel);
+    await prefs.setString(_mistralKey, state.mistralKey);
+    await prefs.setString(_mistralModelKey, state.mistralModel);
+    await prefs.setString(_deepseekKey, state.deepseekKey);
+    await prefs.setString(_deepseekModelKey, state.deepseekModel);
+    await prefs.setString(_xaiKey, state.xaiKey);
+    await prefs.setString(_xaiModelKey, state.xaiModel);
+    await prefs.setString(_togetherKey, state.togetherKey);
+    await prefs.setString(_togetherModelKey, state.togetherModel);
   }
 
   void setProvider(AiProvider provider) {
@@ -203,6 +308,66 @@ class AiEngineNotifier extends StateNotifier<AiEngineConfig> {
 
   void setLocalModelSource(String v) {
     state = state.copyWith(localModelSource: v);
+    _save();
+  }
+
+  void setGeminiKey(String v) {
+    state = state.copyWith(geminiKey: v);
+    _save();
+  }
+
+  void setGeminiModel(String v) {
+    state = state.copyWith(geminiModel: v);
+    _save();
+  }
+
+  void setGroqKey(String v) {
+    state = state.copyWith(groqKey: v);
+    _save();
+  }
+
+  void setGroqModel(String v) {
+    state = state.copyWith(groqModel: v);
+    _save();
+  }
+
+  void setMistralKey(String v) {
+    state = state.copyWith(mistralKey: v);
+    _save();
+  }
+
+  void setMistralModel(String v) {
+    state = state.copyWith(mistralModel: v);
+    _save();
+  }
+
+  void setDeepseekKey(String v) {
+    state = state.copyWith(deepseekKey: v);
+    _save();
+  }
+
+  void setDeepseekModel(String v) {
+    state = state.copyWith(deepseekModel: v);
+    _save();
+  }
+
+  void setXaiKey(String v) {
+    state = state.copyWith(xaiKey: v);
+    _save();
+  }
+
+  void setXaiModel(String v) {
+    state = state.copyWith(xaiModel: v);
+    _save();
+  }
+
+  void setTogetherKey(String v) {
+    state = state.copyWith(togetherKey: v);
+    _save();
+  }
+
+  void setTogetherModel(String v) {
+    state = state.copyWith(togetherModel: v);
     _save();
   }
 }

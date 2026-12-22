@@ -4,6 +4,113 @@ import '../../../core/local_engine/lemon_engine.dart';
 import '../../../core/local_engine/model_locator.dart';
 import '../../../providers/ai_engine_provider.dart';
 
+/// Named BYOK presets: OpenAI-compatible providers with fixed base URLs.
+/// Returns null for providers that are not presets.
+({String label, String baseUrl, String defaultModel})? presetFor(
+  AiProvider provider,
+) {
+  switch (provider) {
+    case AiProvider.gemini:
+      return (
+        label: 'Gemini',
+        baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai',
+        defaultModel: 'gemini-2.5-flash',
+      );
+    case AiProvider.groq:
+      return (
+        label: 'Groq',
+        baseUrl: 'https://api.groq.com/openai/v1',
+        defaultModel: 'llama-3.3-70b-versatile',
+      );
+    case AiProvider.mistral:
+      return (
+        label: 'Mistral',
+        baseUrl: 'https://api.mistral.ai/v1',
+        defaultModel: 'mistral-large-latest',
+      );
+    case AiProvider.deepseek:
+      return (
+        label: 'DeepSeek',
+        baseUrl: 'https://api.deepseek.com/v1',
+        defaultModel: 'deepseek-chat',
+      );
+    case AiProvider.xai:
+      return (
+        label: 'xAI',
+        baseUrl: 'https://api.x.ai/v1',
+        defaultModel: 'grok-4',
+      );
+    case AiProvider.together:
+      return (
+        label: 'Together',
+        baseUrl: 'https://api.together.xyz/v1',
+        defaultModel: 'meta-llama/Llama-3.3-70B-Instruct-Turbo',
+      );
+    default:
+      return null;
+  }
+}
+
+String _trimSlash(String url) =>
+    url.endsWith('/') ? url.substring(0, url.length - 1) : url;
+
+/// Shared OpenAI-compatible chat completion (preset providers + Custom).
+Future<String> sendOpenAiCompatibleMessage(
+  Dio dio, {
+  required String baseUrl,
+  required String apiKey,
+  required String model,
+  required String message,
+  required List<Map<String, String>> history,
+}) async {
+  final messages = [
+    ...history,
+    {'role': 'user', 'content': message},
+  ];
+  final headers = <String, dynamic>{'Content-Type': 'application/json'};
+  if (apiKey.isNotEmpty) {
+    headers['Authorization'] = 'Bearer $apiKey';
+  }
+  final response = await dio.post(
+    '${_trimSlash(baseUrl)}/v1/chat/completions',
+    options: Options(headers: headers),
+    data: {
+      'model': model,
+      'messages': messages,
+      'temperature': 0.7,
+      'stream': false,
+    },
+  );
+  return response.data['choices'][0]['message']['content'] as String;
+}
+
+/// Shared `GET /v1/models` for OpenAI-compatible endpoints.
+Future<List<String>> fetchOpenAiCompatibleModels(
+  Dio dio, {
+  required String baseUrl,
+  required String apiKey,
+}) async {
+  try {
+    final headers = <String, dynamic>{};
+    if (apiKey.isNotEmpty) {
+      headers['Authorization'] = 'Bearer $apiKey';
+    }
+    final response = await dio.get(
+      '${_trimSlash(baseUrl)}/v1/models',
+      options: Options(headers: headers),
+    );
+    final data = response.data['data'] as List? ?? [];
+    final models = data.map((e) => e['id'].toString()).toList();
+    if (models.isEmpty && response.data is List) {
+      return (response.data as List).map((e) => e.toString()).toList();
+    }
+    models.sort();
+    return models;
+  } catch (_) {
+    return [];
+  }
+}
+
 class AIChatService {
   AIChatService(this.config, {this.localEngine});
 
@@ -25,6 +132,13 @@ class AIChatService {
         return [];
       case AiProvider.local:
         return [];
+      case AiProvider.gemini:
+      case AiProvider.groq:
+      case AiProvider.mistral:
+      case AiProvider.deepseek:
+      case AiProvider.xai:
+      case AiProvider.together:
+        return _fetchPresetModels(config.provider);
     }
   }
 
@@ -42,7 +156,62 @@ class AIChatService {
         return _sendOllama(message, history);
       case AiProvider.local:
         return _sendLocal(message, history);
+      case AiProvider.gemini:
+      case AiProvider.groq:
+      case AiProvider.mistral:
+      case AiProvider.deepseek:
+      case AiProvider.xai:
+      case AiProvider.together:
+        return _sendPreset(config.provider, message, history);
     }
+  }
+
+  ({String key, String model}) _presetCredentials(AiProvider provider) {
+    switch (provider) {
+      case AiProvider.gemini:
+        return (key: config.geminiKey, model: config.geminiModel);
+      case AiProvider.groq:
+        return (key: config.groqKey, model: config.groqModel);
+      case AiProvider.mistral:
+        return (key: config.mistralKey, model: config.mistralModel);
+      case AiProvider.deepseek:
+        return (key: config.deepseekKey, model: config.deepseekModel);
+      case AiProvider.xai:
+        return (key: config.xaiKey, model: config.xaiModel);
+      case AiProvider.together:
+        return (key: config.togetherKey, model: config.togetherModel);
+      default:
+        return (key: '', model: '');
+    }
+  }
+
+  Future<String> _sendPreset(
+    AiProvider provider,
+    String message,
+    List<Map<String, String>> history,
+  ) async {
+    final preset = presetFor(provider)!;
+    final creds = _presetCredentials(provider);
+    if (creds.key.isEmpty) {
+      throw Exception('${preset.label} API key not configured');
+    }
+    return sendOpenAiCompatibleMessage(
+      _dio,
+      baseUrl: preset.baseUrl,
+      apiKey: creds.key,
+      model: creds.model,
+      message: message,
+      history: history,
+    );
+  }
+
+  Future<List<String>> _fetchPresetModels(AiProvider provider) {
+    final preset = presetFor(provider)!;
+    return fetchOpenAiCompatibleModels(
+      _dio,
+      baseUrl: preset.baseUrl,
+      apiKey: _presetCredentials(provider).key,
+    );
   }
 
   Future<String> _sendLocal(
@@ -147,28 +316,14 @@ class AIChatService {
   }
 
   Future<String> _sendCustom(String message, List<Map<String, String>> history) async {
-    final messages = [
-      ...history,
-      {'role': 'user', 'content': message},
-    ];
-    final headers = <String, dynamic>{'Content-Type': 'application/json'};
-    if (config.customApiKey.isNotEmpty) {
-      headers['Authorization'] = 'Bearer ${config.customApiKey}';
-    }
-    final baseUrl = config.customBaseUrl.endsWith('/')
-        ? config.customBaseUrl.substring(0, config.customBaseUrl.length - 1)
-        : config.customBaseUrl;
-    final response = await _dio.post(
-      '$baseUrl/v1/chat/completions',
-      options: Options(headers: headers),
-      data: {
-        'model': config.customModel,
-        'messages': messages,
-        'temperature': 0.7,
-        'stream': false,
-      },
+    return sendOpenAiCompatibleMessage(
+      _dio,
+      baseUrl: config.customBaseUrl,
+      apiKey: config.customApiKey,
+      model: config.customModel,
+      message: message,
+      history: history,
     );
-    return response.data['choices'][0]['message']['content'] as String;
   }
 
   Future<List<String>> _fetchOpenAIModels() async {
@@ -199,32 +354,12 @@ class AIChatService {
     }
   }
 
-  Future<List<String>> _fetchCustomModels() async {
-    try {
-      final baseUrl = config.customBaseUrl.endsWith('/')
-          ? config.customBaseUrl.substring(0, config.customBaseUrl.length - 1)
-          : config.customBaseUrl;
-      final headers = <String, dynamic>{};
-      if (config.customApiKey.isNotEmpty) {
-        headers['Authorization'] = 'Bearer ${config.customApiKey}';
-      }
-      final response = await _dio.get(
-        '$baseUrl/v1/models',
-        options: Options(headers: headers),
-      );
-      final data = response.data['data'] as List? ?? [];
-      final models = data.map((e) => e['id'].toString()).toList();
-      if (models.isEmpty) {
-        // some servers just return list
-        if (response.data is List) {
-          return (response.data as List).map((e) => e.toString()).toList();
-        }
-      }
-      models.sort();
-      return models;
-    } catch (e) {
-      return [];
-    }
+  Future<List<String>> _fetchCustomModels() {
+    return fetchOpenAiCompatibleModels(
+      _dio,
+      baseUrl: config.customBaseUrl,
+      apiKey: config.customApiKey,
+    );
   }
 
   Future<List<String>> _fetchOllamaModels() async {

@@ -64,7 +64,7 @@ void main() {
     final first = engine.generate('p').toList();
     expect(() => engine.generate('p2'), throwsA(isA<StateError>()));
     engine.stop();
-    await first;
+    await expectLater(first, throwsA(isA<StateError>()));
     engine.dispose();
   });
 
@@ -98,7 +98,7 @@ void main() {
       throwsA(isA<StateError>()),
     );
     engine.stop();
-    await pending;
+    await expectLater(pending, throwsA(isA<StateError>()));
     expect(engine.isReady, isTrue);
     expect(engine.loadedSource, 'model.gguf');
     engine.dispose();
@@ -126,21 +126,42 @@ void main() {
     engine.dispose();
   });
 
-  test('token arriving after stop is dropped without error', () async {
+  test('token arriving after stop is dropped and stream errors', () async {
     final engine = FakeEngine(hangGenerate: true);
     await engine.load('model.gguf');
     final collected = <String>[];
     final done = Completer<void>();
+    Object? error;
+    void finish() {
+      if (!done.isCompleted) done.complete();
+    }
+
     engine.generate('p').listen(
       collected.add,
-      onDone: done.complete,
+      onError: (Object e, StackTrace st) {
+        error = e;
+        finish();
+      },
+      onDone: finish,
     );
     engine.stop();
     engine.hangController!.add('late');
     await done.future;
     await pumpEventQueue();
     expect(collected, isEmpty);
+    expect(error, isA<StateError>());
     engine.dispose();
+  });
+
+  test('dispose during load fails the load and never becomes ready',
+      () async {
+    final gate = Completer<void>();
+    final engine = FakeEngine(loadGate: gate);
+    final loading = engine.load('model.gguf');
+    engine.dispose();
+    gate.complete();
+    await expectLater(loading, throwsA(isA<StateError>()));
+    expect(engine.isReady, isFalse);
   });
 
   test('stale generation done does not clear busy of newer generation',
@@ -149,14 +170,14 @@ void main() {
     await engine.load('model.gguf');
     final firstHang = engine.generate('p');
     final firstController = engine.hangController!;
-    firstHang.listen((_) {});
+    firstHang.listen((_) {}, onError: (_, __) {});
     engine.stop();
     final second = engine.generate('p2').toList();
     await firstController.close();
     await pumpEventQueue();
     expect(() => engine.generate('p3'), throwsA(isA<StateError>()));
     engine.stop();
-    await second;
+    await expectLater(second, throwsA(isA<StateError>()));
     engine.dispose();
   });
 }

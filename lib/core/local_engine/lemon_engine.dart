@@ -79,6 +79,11 @@ abstract class GuardedLemonEngine implements LemonEngine {
     } finally {
       _loading = false;
     }
+    if (_disposed) {
+      // Disposed mid-load: free whatever the backend just loaded, then fail.
+      disposeModel();
+      throw StateError('Engine disposed during load');
+    }
     _ready = true;
     _loadedSource = modelSource;
   }
@@ -128,6 +133,17 @@ abstract class GuardedLemonEngine implements LemonEngine {
     return controller.stream;
   }
 
+  /// Errors the in-flight generation stream so callers never mistake a
+  /// truncated reply for a complete one.
+  void _interruptController() {
+    final controller = _controller;
+    _controller = null;
+    if (controller != null && !controller.isClosed) {
+      controller.addError(StateError('Generation interrupted'));
+      controller.close();
+    }
+  }
+
   @override
   void stop() {
     if (_disposed) return;
@@ -136,9 +152,7 @@ abstract class GuardedLemonEngine implements LemonEngine {
     _subscription = null;
     _busy = false;
     unawaited(sub?.cancel());
-    final controller = _controller;
-    _controller = null;
-    if (controller != null && !controller.isClosed) controller.close();
+    _interruptController();
   }
 
   @override
@@ -155,9 +169,7 @@ abstract class GuardedLemonEngine implements LemonEngine {
     _subscription = null;
     _busy = false;
     unawaited(sub?.cancel());
-    final controller = _controller;
-    _controller = null;
-    if (controller != null && !controller.isClosed) controller.close();
+    _interruptController();
     disposeModel();
   }
 

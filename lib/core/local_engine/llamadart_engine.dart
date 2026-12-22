@@ -18,7 +18,10 @@ class LlamaDartEngine extends GuardedLemonEngine {
   });
 
   final ModelParams modelParams;
-  final GenerationParams generationParams;
+
+  /// Mutable so temperature/max-tokens changes apply without rebuilding
+  /// (and evicting) the loaded model. Updated by the provider layer.
+  GenerationParams generationParams;
 
   /// Resolves the model-store directory at load time (downloads land
   /// there). Null = llamadart's own default cache (CLI/tests). Injected
@@ -32,21 +35,15 @@ class LlamaDartEngine extends GuardedLemonEngine {
     String modelSource,
     LocalLoadProgress? onProgress,
   ) async {
-    final previous = _engine;
-    _engine = null;
-    if (previous != null) {
-      try {
-        await previous.dispose();
-      } catch (_) {
-        // Best-effort teardown of the replaced engine.
-      }
-    }
     String? cacheDir;
     if (storeDirResolver != null) {
       cacheDir = (await storeDirResolver!()).path;
     }
+    // Load first, swap after success: a failed load keeps the previously
+    // working model alive.
+    final LlamaEngine loaded;
     try {
-      _engine = await LlamaEngine.load(
+      loaded = await LlamaEngine.load(
         LlamaModel(ModelSource.parse(modelSource)),
         params: modelParams,
         download: cacheDir != null
@@ -60,6 +57,9 @@ class LlamaDartEngine extends GuardedLemonEngine {
     } catch (e) {
       throw EngineLoadException(e.toString());
     }
+    final previous = _engine;
+    _engine = loaded;
+    if (previous != null) _disposeQuietly(previous);
   }
 
   @override
@@ -80,14 +80,16 @@ class LlamaDartEngine extends GuardedLemonEngine {
   void disposeModel() {
     final engine = _engine;
     _engine = null;
-    if (engine != null) {
-      unawaited(() async {
-        try {
-          await engine.dispose();
-        } catch (_) {
-          // Teardown errors are unobservable; never leak them async.
-        }
-      }());
-    }
+    if (engine != null) _disposeQuietly(engine);
+  }
+
+  static void _disposeQuietly(LlamaEngine engine) {
+    unawaited(() async {
+      try {
+        await engine.dispose();
+      } catch (_) {
+        // Teardown errors are unobservable; never leak them async.
+      }
+    }());
   }
 }

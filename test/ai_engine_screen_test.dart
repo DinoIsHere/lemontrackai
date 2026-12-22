@@ -199,7 +199,45 @@ void main() {
 
     await tester.tap(find.byIcon(Icons.delete_outline));
     await tester.pumpAndSettle();
+    expect(find.text('Delete model?'), findsOneWidget);
+    await tester.tap(find.text('Delete'));
+    await tester.pumpAndSettle();
     expect(FakeManagerNotifier.deletedPath, '/store/fake-model.gguf');
     expect(find.textContaining('fake-model.gguf'), findsNothing);
+  });
+
+  testWidgets('launcher exception shows snackbar instead of crashing',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({});
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          sharedPreferencesProvider.overrideWith(
+            (ref) async => SharedPreferences.getInstance(),
+          ),
+          openRouterAuthLauncherProvider.overrideWithValue(
+            (uri) async => throw StateError('no handler'),
+          ),
+        ],
+        child: const MaterialApp(home: AiEngineScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(
+      find.bySubtype<DropdownButtonFormField<AiProvider>>().first,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('OpenRouter').last);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Connect with OpenRouter'));
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining('Could not open browser'),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
   });
 }

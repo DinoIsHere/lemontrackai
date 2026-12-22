@@ -63,6 +63,30 @@ Future<void> deleteInstalled(String path) async {
   await file.delete();
 }
 
+/// File-name identity between a configured model [source] and an installed
+/// file [path]. Cached downloads are loaded by absolute path, but the
+/// configured source is usually the `hf://`/URL it was fetched from — the
+/// file name is the shared identity.
+bool sourceMatchesPath(String source, String path) {
+  if (source.isEmpty) return false;
+  final s = source.replaceAll(r'\', '/');
+  final p = path.replaceAll(r'\', '/');
+  if (s == p) return true;
+  if (s.split('/').last != p.split('/').last) return false;
+  return s.startsWith('hf://') ||
+      s.startsWith('http://') ||
+      s.startsWith('https://') ||
+      !s.contains('/');
+}
+
+/// True for rooted paths (`/…`, `\…`, `C:\…`, `C:/…`).
+bool isAbsolutePath(String path) {
+  final p = path.trim();
+  if (p.isEmpty) return false;
+  if (p.startsWith('/') || p.startsWith(r'\')) return true;
+  return RegExp(r'^[A-Za-z]:[\\/]').hasMatch(p);
+}
+
 /// Total bytes of all installed models under [dir].
 Future<int> storeTotalBytes(Directory dir) async {
   final models = await listInstalled(dir);

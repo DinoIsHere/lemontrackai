@@ -170,7 +170,7 @@ void main() {
     await engine.load('model.gguf');
     final firstHang = engine.generate('p');
     final firstController = engine.hangController!;
-    firstHang.listen((_) {}, onError: (_, __) {});
+    firstHang.listen((_) {}, onError: (_, _) {});
     engine.stop();
     final second = engine.generate('p2').toList();
     await firstController.close();

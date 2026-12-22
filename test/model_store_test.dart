@@ -54,6 +54,46 @@ void main() {
     expect(await listInstalled(Directory('${tmp.path}/nope')), isEmpty);
   });
 
+  test('sourceMatchesPath matches hf/http sources by file name', () {
+    expect(
+      sourceMatchesPath(
+        'hf://unsloth/X-GGUF/model-x.gguf',
+        '/store/model-x.gguf',
+      ),
+      isTrue,
+    );
+    expect(
+      sourceMatchesPath(
+        'https://example.com/a/model-x.gguf',
+        r'C:\store\model-x.gguf',
+      ),
+      isTrue,
+    );
+    expect(sourceMatchesPath('/store/model-x.gguf', '/store/model-x.gguf'),
+        isTrue);
+    expect(sourceMatchesPath('model-x.gguf', '/store/model-x.gguf'), isTrue);
+    expect(
+      sourceMatchesPath('hf://unsloth/X-GGUF/other.gguf', '/store/model-x.gguf'),
+      isFalse,
+    );
+    expect(sourceMatchesPath('', '/store/model-x.gguf'), isFalse);
+    expect(
+      sourceMatchesPath('/elsewhere/model-x.gguf', '/store/model-x.gguf'),
+      isFalse,
+    );
+  });
+
+  test('isAbsolutePath accepts only rooted paths', () {
+    expect(isAbsolutePath('/data/models'), isTrue);
+    expect(isAbsolutePath(r'\data\models'), isTrue);
+    expect(isAbsolutePath(r'C:\models'), isTrue);
+    expect(isAbsolutePath('C:/models'), isTrue);
+    expect(isAbsolutePath('relative/path'), isFalse);
+    expect(isAbsolutePath('models'), isFalse);
+    expect(isAbsolutePath(''), isFalse);
+    expect(isAbsolutePath('   '), isFalse);
+  });
+
   test('deleteInstalled removes file; missing file throws StateError',
       () async {
     final file = await writeFile('gone.gguf', 5);

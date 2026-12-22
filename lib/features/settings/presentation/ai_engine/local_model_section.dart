@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/local_engine/model_locator.dart';
+import '../../../../features/models/data/model_store.dart';
 import '../../../../features/models/domain/catalog.dart';
 import '../../../../providers/ai_engine_provider.dart';
 import '../../../../providers/local_engine_provider.dart';
@@ -120,8 +121,13 @@ class _LocalModelSectionState extends ConsumerState<LocalModelSection> {
       ),
     );
     if (confirmed != true || !mounted) return;
+    // Captured before awaits: config writes below must land even if this
+    // section unmounts (provider switch) mid-fetch.
+    final aiNotifier = ref.read(aiEngineProvider.notifier);
+    final managerNotifier = ref.read(modelManagerProvider.notifier);
     setState(() {
       _fetching = true;
+      _loadingLocal = true;
       _fetchReceived = 0;
       _fetchTotal = null;
       _localStatus = null;
@@ -139,16 +145,21 @@ class _LocalModelSectionState extends ConsumerState<LocalModelSection> {
           });
         },
       );
-      ref.read(aiEngineProvider.notifier).setLocalModelSource(source);
+      aiNotifier.setLocalModelSource(source);
+      await managerNotifier.refresh();
       if (!mounted) return;
       setState(() => _localModelSource.text = source);
       _setStatus('Model loaded');
-      await ref.read(modelManagerProvider.notifier).refresh();
     } catch (e) {
       if (!mounted) return;
       _setStatus(e.toString(), isError: true);
     } finally {
-      if (mounted) setState(() => _fetching = false);
+      if (mounted) {
+        setState(() {
+          _fetching = false;
+          _loadingLocal = false;
+        });
+      }
     }
   }
 
@@ -158,9 +169,15 @@ class _LocalModelSectionState extends ConsumerState<LocalModelSection> {
       data: (models) {
         if (models.isEmpty) return const SizedBox.shrink();
         final paths = models.map((m) => m.path).toList();
+        String? activePath;
+        for (final p in paths) {
+          if (sourceMatchesPath(config.localModelSource, p)) {
+            activePath = p;
+            break;
+          }
+        }
         return DropdownButtonFormField<String>(
-          initialValue:
-              paths.contains(config.localModelSource) ? config.localModelSource : null,
+          initialValue: activePath,
           items: models
               .map(
                 (m) => DropdownMenuItem(
@@ -221,7 +238,7 @@ class _LocalModelSectionState extends ConsumerState<LocalModelSection> {
                       Expanded(
                         child: Text(
                           '${m.name} (${_formatBytes(m.sizeBytes)})'
-                          '${m.path == config.localModelSource ? ' • active' : ''}',
+                          '${sourceMatchesPath(config.localModelSource, m.path) ? ' • active' : ''}',
                         ),
                       ),
                       TextButton(
@@ -235,7 +252,37 @@ class _LocalModelSectionState extends ConsumerState<LocalModelSection> {
                         tooltip: 'Delete',
                         icon: const Icon(Icons.delete_outline),
                         onPressed: () async {
-                          await notifier.delete(m.path);
+                          final confirmed = await showDialog<bool>(
+                            context: context,
+                            builder: (dialogContext) => AlertDialog(
+                              title: const Text('Delete model?'),
+                              content: Text(
+                                'Delete ${m.name} from the store? '
+                                'This cannot be undone.',
+                              ),
+                              actions: [
+                                TextButton(
+                                  onPressed: () =>
+                                      Navigator.of(dialogContext).pop(false),
+                                  child: const Text('Cancel'),
+                                ),
+                                ElevatedButton(
+                                  onPressed: () =>
+                                      Navigator.of(dialogContext).pop(true),
+                                  child: const Text('Delete'),
+                                ),
+                              ],
+                            ),
+                          );
+                          if (confirmed != true || !mounted) return;
+                          try {
+                            await notifier.delete(m.path);
+                          } catch (e) {
+                            if (mounted) {
+                              _setStatus('Delete failed: $e', isError: true);
+                            }
+                            return;
+                          }
                           if (!mounted) return;
                           if (_localModelSource.text == m.path) {
                             setState(() => _localModelSource.clear());
@@ -313,11 +360,19 @@ class _LocalModelSectionState extends ConsumerState<LocalModelSection> {
           controller: _storeDirController,
           decoration: const InputDecoration(
             labelText: 'Custom store directory (empty = default)',
+            helperText: 'Absolute path — press Enter to apply',
             border: OutlineInputBorder(),
           ),
-          onChanged: notifier.setLocalStoreDir,
-          onSubmitted: (_) =>
-              ref.read(modelManagerProvider.notifier).refresh(),
+          onSubmitted: (value) {
+            final v = value.trim();
+            if (v.isNotEmpty && !isAbsolutePath(v)) {
+              _setStatus('Store path must be an absolute path',
+                  isError: true);
+              return;
+            }
+            notifier.setLocalStoreDir(v);
+            ref.read(modelManagerProvider.notifier).refresh();
+          },
         ),
         const SizedBox(height: 8),
         OutlinedButton(

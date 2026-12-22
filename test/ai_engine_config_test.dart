@@ -1,7 +1,37 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lemontrackai/providers/ai_engine_provider.dart';
+import 'package:lemontrackai/providers/shared_prefs_provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  test('a save racing the initial load cannot clobber saved prefs', () async {
+    SharedPreferences.setMockInitialValues({
+      'ai_openai_key': 'saved-openai',
+      'ai_claude_key': 'saved-claude',
+    });
+    final gate = Completer<SharedPreferences>();
+    final container = ProviderContainer(
+      overrides: [
+        sharedPreferencesProvider.overrideWith((ref) => gate.future),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    final notifier = container.read(aiEngineProvider.notifier);
+    // User types before the async prefs load lands.
+    notifier.setOpenAiKey('typed');
+    final prefs = await SharedPreferences.getInstance();
+    gate.complete(prefs);
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    // A later save must persist the loaded claude key, not the default ''.
+    notifier.setOpenAiModel('some-model');
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    expect(prefs.getString('ai_claude_key'), 'saved-claude');
+  });
+
   test('localModelSource defaults to the smoke HF model', () {
     const config = AiEngineConfig(provider: AiProvider.local);
     expect(

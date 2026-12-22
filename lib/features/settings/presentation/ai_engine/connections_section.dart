@@ -5,6 +5,62 @@ import '../../../../features/chat/data/ai_chat_service.dart';
 import '../../../../providers/ai_engine_provider.dart';
 import '../../data/openrouter_oauth.dart';
 
+/// Paste-the-code dialog for the headless OpenRouter OAuth flow. Owns its
+/// controller (disposed with the dialog state, after exit animations).
+class _OpenRouterCodeDialog extends StatefulWidget {
+  const _OpenRouterCodeDialog();
+
+  @override
+  State<_OpenRouterCodeDialog> createState() => _OpenRouterCodeDialogState();
+}
+
+class _OpenRouterCodeDialogState extends State<_OpenRouterCodeDialog> {
+  final _controller = TextEditingController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Connect OpenRouter'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Approve LemonTrack on the OpenRouter page that opened, '
+            'then paste the authorization code shown there. '
+            'Codes expire after 10 minutes.',
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _controller,
+            decoration: const InputDecoration(
+              labelText: 'Authorization code',
+              border: OutlineInputBorder(),
+            ),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
+        ElevatedButton(
+          onPressed: () =>
+              Navigator.of(context).pop(_controller.text.trim()),
+          child: const Text('Connect'),
+        ),
+      ],
+    );
+  }
+}
+
 /// Provider dropdown + per-provider connection fields (BYOK keys, local
 /// server URLs, OpenRouter OAuth connect, model listing fetch).
 class ConnectionsSection extends ConsumerStatefulWidget {
@@ -30,6 +86,9 @@ class _ConnectionsSectionState extends ConsumerState<ConnectionsSection> {
   final _togetherKey = TextEditingController();
   List<String> _models = [];
   bool _loadingModels = false;
+  String? _modelsError;
+  int _modelsSeq = 0;
+  bool _oauthBusy = false;
 
   @override
   void initState() {
@@ -140,9 +199,24 @@ class _ConnectionsSectionState extends ConsumerState<ConnectionsSection> {
   }
 
   Future<void> _connectOpenRouter() async {
+    if (_oauthBusy) return;
+    setState(() => _oauthBusy = true);
+    try {
+      await _connectOpenRouterInner();
+    } finally {
+      if (mounted) setState(() => _oauthBusy = false);
+    }
+  }
+
+  Future<void> _connectOpenRouterInner() async {
     final pair = generatePkcePair();
     final uri = Uri.parse(buildOpenRouterAuthUrl(pair.challenge));
-    final launched = await ref.read(openRouterAuthLauncherProvider)(uri);
+    bool launched;
+    try {
+      launched = await ref.read(openRouterAuthLauncherProvider)(uri);
+    } catch (_) {
+      launched = false;
+    }
     if (!mounted) return;
     if (!launched) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -154,49 +228,16 @@ class _ConnectionsSectionState extends ConsumerState<ConnectionsSection> {
     }
     final code = await showDialog<String>(
       context: context,
-      builder: (dialogContext) {
-        final controller = TextEditingController();
-        return AlertDialog(
-          title: const Text('Connect OpenRouter'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'Approve LemonTrack on the OpenRouter page that opened, '
-                'then paste the authorization code shown there. '
-                'Codes expire after 10 minutes.',
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: controller,
-                decoration: const InputDecoration(
-                  labelText: 'Authorization code',
-                  border: OutlineInputBorder(),
-                ),
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(),
-              child: const Text('Cancel'),
-            ),
-            ElevatedButton(
-              onPressed: () =>
-                  Navigator.of(dialogContext).pop(controller.text.trim()),
-              child: const Text('Connect'),
-            ),
-          ],
-        );
-      },
+      builder: (_) => const _OpenRouterCodeDialog(),
     );
     if (code == null || code.isEmpty || !mounted) return;
     try {
-      final key = await ref.read(openRouterCodeExchangeProvider)(
-        code: code,
-        verifier: pair.verifier,
-      );
+      final key = await ref
+          .read(openRouterCodeExchangeProvider)(
+            code: code,
+            verifier: pair.verifier,
+          )
+          .timeout(const Duration(seconds: 30));
       ref.read(aiEngineProvider.notifier).setOpenRouterKey(key);
       if (!mounted) return;
       setState(() => _openRouterKey.text = key);
@@ -212,14 +253,31 @@ class _ConnectionsSectionState extends ConsumerState<ConnectionsSection> {
   }
 
   Future<void> _fetchModels() async {
-    setState(() => _loadingModels = true);
-    final service = AIChatService(ref.read(aiEngineProvider));
-    final models = await service.fetchModels();
-    if (!mounted) return;
+    final seq = ++_modelsSeq;
+    final providerAtStart = ref.read(aiEngineProvider).provider;
     setState(() {
-      _models = models;
-      _loadingModels = false;
+      _loadingModels = true;
+      _modelsError = null;
     });
+    try {
+      final service = AIChatService(ref.read(aiEngineProvider));
+      final models = await service.fetchModels();
+      if (!mounted || seq != _modelsSeq) return;
+      if (ref.read(aiEngineProvider).provider != providerAtStart) return;
+      setState(() {
+        _models = models;
+        _loadingModels = false;
+        _modelsError = models.isEmpty
+            ? 'No models returned — check the API key, then refresh again.'
+            : null;
+      });
+    } catch (e) {
+      if (!mounted || seq != _modelsSeq) return;
+      setState(() {
+        _loadingModels = false;
+        _modelsError = e.toString();
+      });
+    }
   }
 
   @override
@@ -281,11 +339,24 @@ class _ConnectionsSectionState extends ConsumerState<ConnectionsSection> {
           onChanged: (v) {
             if (v != null) {
               notifier.setProvider(v);
-              setState(() => _models = []);
+              setState(() {
+                _models = [];
+                _modelsSeq++;
+                _modelsError = null;
+              });
             }
           },
           decoration: const InputDecoration(border: OutlineInputBorder()),
         ),
+        if (_modelsError != null) ...[
+          const SizedBox(height: 8),
+          Text(
+            _modelsError!,
+            style: TextStyle(
+              color: Theme.of(context).colorScheme.error,
+            ),
+          ),
+        ],
         const SizedBox(height: 16),
         if (config.provider == AiProvider.openAi) ...[
           Text(
@@ -338,7 +409,7 @@ class _ConnectionsSectionState extends ConsumerState<ConnectionsSection> {
           ),
           const SizedBox(height: 8),
           OutlinedButton(
-            onPressed: _connectOpenRouter,
+            onPressed: _oauthBusy ? null : _connectOpenRouter,
             child: const Text('Connect with OpenRouter'),
           ),
           const SizedBox(height: 12),

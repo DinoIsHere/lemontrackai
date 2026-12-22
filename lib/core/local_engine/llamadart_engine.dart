@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:llamadart/llamadart.dart';
 
+import '../../features/models/data/model_store.dart';
 import 'lemon_engine.dart';
 
 /// [LemonEngine] backed by llamadart (llama.cpp GGUF on-device).
@@ -13,15 +14,15 @@ class LlamaDartEngine extends GuardedLemonEngine {
   LlamaDartEngine({
     this.modelParams = const ModelParams(),
     this.generationParams = const GenerationParams(),
-    this.cacheDirectory,
+    this.storeDirOverride,
   });
 
   final ModelParams modelParams;
   final GenerationParams generationParams;
 
-  /// Directory llamadart downloads/caches models in. Null = llamadart
-  /// default cache location.
-  final String? cacheDirectory;
+  /// Model-store override resolved at load time ('' = default store dir).
+  /// Null = llamadart's own default cache (CLI/tests).
+  final String? storeDirOverride;
 
   LlamaEngine? _engine;
 
@@ -39,12 +40,16 @@ class LlamaDartEngine extends GuardedLemonEngine {
         // Best-effort teardown of the replaced engine.
       }
     }
+    String? cacheDir;
+    if (storeDirOverride != null) {
+      cacheDir = (await resolveStoreDir(storeDirOverride!)).path;
+    }
     try {
       _engine = await LlamaEngine.load(
         LlamaModel(ModelSource.parse(modelSource)),
         params: modelParams,
-        download: cacheDirectory != null
-            ? ModelLoadOptions(cacheDirectory: cacheDirectory)
+        download: cacheDir != null
+            ? ModelLoadOptions(cacheDirectory: cacheDir)
             : ModelLoadOptions.defaults,
         onProgress: onProgress == null
             ? null

@@ -37,6 +37,7 @@ class AiEngineConfig {
     this.localThreads = 0,
     this.localTemperature = 0.7,
     this.localMaxTokens = 4096,
+    this.localStoreDir = '',
     this.geminiKey = '',
     this.geminiModel = 'gemini-2.5-flash',
     this.groqKey = '',
@@ -68,6 +69,7 @@ class AiEngineConfig {
   final int localThreads;
   final double localTemperature;
   final int localMaxTokens;
+  final String localStoreDir;
   final String geminiKey;
   final String geminiModel;
   final String groqKey;
@@ -99,6 +101,7 @@ class AiEngineConfig {
     int? localThreads,
     double? localTemperature,
     int? localMaxTokens,
+    String? localStoreDir,
     String? geminiKey,
     String? geminiModel,
     String? groqKey,
@@ -130,6 +133,7 @@ class AiEngineConfig {
       localThreads: localThreads ?? this.localThreads,
       localTemperature: localTemperature ?? this.localTemperature,
       localMaxTokens: localMaxTokens ?? this.localMaxTokens,
+      localStoreDir: localStoreDir ?? this.localStoreDir,
       geminiKey: geminiKey ?? this.geminiKey,
       geminiModel: geminiModel ?? this.geminiModel,
       groqKey: groqKey ?? this.groqKey,
@@ -170,6 +174,7 @@ class AiEngineNotifier extends StateNotifier<AiEngineConfig> {
   static const _localThreadsKey = 'ai_local_threads';
   static const _localTemperatureKey = 'ai_local_temperature';
   static const _localMaxTokensKey = 'ai_local_max_tokens';
+  static const _localStoreDirKey = 'ai_local_store_dir';
   static const _geminiKey = 'ai_gemini_key';
   static const _geminiModelKey = 'ai_gemini_model';
   static const _groqKey = 'ai_groq_key';
@@ -225,6 +230,7 @@ class AiEngineNotifier extends StateNotifier<AiEngineConfig> {
       localThreads: prefs.getInt(_localThreadsKey) ?? 0,
       localTemperature: prefs.getDouble(_localTemperatureKey) ?? 0.7,
       localMaxTokens: prefs.getInt(_localMaxTokensKey) ?? 4096,
+      localStoreDir: prefs.getString(_localStoreDirKey) ?? '',
       geminiKey: prefs.getString(_geminiKey) ?? '',
       geminiModel: prefs.getString(_geminiModelKey) ?? 'gemini-2.5-flash',
       groqKey: prefs.getString(_groqKey) ?? '',
@@ -260,6 +266,7 @@ class AiEngineNotifier extends StateNotifier<AiEngineConfig> {
     await prefs.setInt(_localThreadsKey, state.localThreads);
     await prefs.setDouble(_localTemperatureKey, state.localTemperature);
     await prefs.setInt(_localMaxTokensKey, state.localMaxTokens);
+    await prefs.setString(_localStoreDirKey, state.localStoreDir);
     await prefs.setString(_geminiKey, state.geminiKey);
     await prefs.setString(_geminiModelKey, state.geminiModel);
     await prefs.setString(_groqKey, state.groqKey);
@@ -356,6 +363,11 @@ class AiEngineNotifier extends StateNotifier<AiEngineConfig> {
 
   void setLocalMaxTokens(int v) {
     state = state.copyWith(localMaxTokens: v);
+    _save();
+  }
+
+  void setLocalStoreDir(String v) {
+    state = state.copyWith(localStoreDir: v);
     _save();
   }
 

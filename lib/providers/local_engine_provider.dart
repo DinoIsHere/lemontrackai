@@ -15,6 +15,7 @@ final localEngineProvider = Provider<LemonEngine>((ref) {
         c.localThreads,
         c.localTemperature,
         c.localMaxTokens,
+        c.localStoreDir,
       ),
     ),
   );
@@ -27,6 +28,7 @@ final localEngineProvider = Provider<LemonEngine>((ref) {
       temp: settings.$3,
       maxTokens: settings.$4,
     ),
+    storeDirOverride: settings.$5,
   );
   ref.onDispose(engine.dispose);
   return engine;

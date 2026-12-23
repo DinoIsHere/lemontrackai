@@ -8,6 +8,7 @@ class LocalStore {
   static const _eventsKey = 'events';
   static const _blocksKey = 'time_blocks';
   static const _kanbanKey = 'kanban_cards';
+  static const _assignmentsKey = 'assignments';
 
   static Future<SharedPreferences> get _prefs async => SharedPreferences.getInstance();
 
@@ -74,5 +75,18 @@ class LocalStore {
   static Future<void> saveKanbanJson(List<dynamic> data) async {
     final prefs = await _prefs;
     await prefs.setString(_kanbanKey, jsonEncode(data));
+  }
+
+  // Assignments
+  static Future<List<dynamic>> getAssignmentsJson() async {
+    final prefs = await _prefs;
+    final str = prefs.getString(_assignmentsKey);
+    if (str == null || str.isEmpty) return [];
+    return jsonDecode(str) as List<dynamic>;
+  }
+
+  static Future<void> saveAssignmentsJson(List<dynamic> data) async {
+    final prefs = await _prefs;
+    await prefs.setString(_assignmentsKey, jsonEncode(data));
   }
 }

@@ -19,6 +19,7 @@ void main() {
       '/schedule',
       '/timeblock',
       '/kanban',
+      '/assignments',
       '/settings',
       '/settings/profile',
       '/settings/notifications',

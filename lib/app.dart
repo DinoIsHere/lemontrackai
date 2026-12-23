@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/theme/astryx_theme.dart';
 import 'providers/theme_provider.dart';
+import 'features/assignments/presentation/assignments_screen.dart';
 import 'features/chat/presentation/chat_screen.dart';
 import 'features/home/presentation/home_screen.dart';
 import 'features/kanban/presentation/kanban_board_screen.dart';
@@ -47,6 +48,7 @@ class LemonApp extends ConsumerWidget {
           '/schedule': (_) => const ScheduleScreen(),
           '/timeblock': (_) => const TimeBlockScreen(),
           '/kanban': (_) => const KanbanBoardScreen(),
+          '/assignments': (_) => const AssignmentsScreen(),
           '/settings': (_) => const SettingsScreen(),
           '/settings/profile': (_) => const ProfileScreen(),
           '/settings/notifications': (_) => const NotificationsScreen(),

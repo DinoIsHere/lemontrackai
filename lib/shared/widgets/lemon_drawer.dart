@@ -68,6 +68,14 @@ class LemonDrawer extends ConsumerWidget {
                 Navigator.of(context).pushNamed('/kanban');
               },
             ),
+            ListTile(
+              leading: const Icon(Icons.assignment_outlined),
+              title: const Text('Assignments'),
+              onTap: () {
+                Navigator.of(context).pop();
+                Navigator.of(context).pushNamed('/assignments');
+              },
+            ),
             const Divider(),
             Expanded(
               child: threadsAsync.when(

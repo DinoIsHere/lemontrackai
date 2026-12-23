@@ -14,6 +14,11 @@ final assignmentControllerProvider = StateNotifierProvider<AssignmentController,
   return AssignmentController(ref);
 });
 
+/// Injectable clock so screens and the Home card can be tested deterministically.
+final assignmentClockProvider = Provider<DateTime Function()>((ref) {
+  return DateTime.now;
+});
+
 class AssignmentController extends StateNotifier<AsyncValue<List<Assignment>>> {
   AssignmentController(this._ref) : super(const AsyncValue.loading()) {
     loadAll();

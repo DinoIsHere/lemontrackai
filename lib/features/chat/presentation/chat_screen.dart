@@ -5,6 +5,7 @@ import '../../../providers/repository_providers.dart';
 import '../../../shared/widgets/chat_input_bar.dart';
 import '../../../shared/widgets/lemon_drawer.dart';
 import 'chat_controller.dart';
+import 'pending_action.dart';
 import '../domain/chat_thread.dart';
 import 'widgets/message_bubble.dart';
 import 'widgets/typing_indicator.dart';
@@ -76,6 +77,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       }
     }
     final title = thread?.title ?? 'Chat';
+    final pending = ref.watch(pendingAiActionProvider);
+    final showPending = pending != null && pending.threadId == widget.threadId;
 
     return Scaffold(
       drawer: const LemonDrawer(),
@@ -111,7 +114,47 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
               },
             ),
           ),
+          if (showPending) _AiConfirmationBar(pending: pending!),
           ChatInputBar(controller: _controller, onSend: _send),
+        ],
+      ),
+    );
+  }
+}
+
+class _AiConfirmationBar extends ConsumerWidget {
+  const _AiConfirmationBar({required this.pending});
+
+  final PendingAiAction pending;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.errorContainer,
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              pending.summary,
+              style: TextStyle(color: theme.colorScheme.onErrorContainer),
+            ),
+          ),
+          const SizedBox(width: 8),
+          TextButton(
+            onPressed: () =>
+                ref.read(pendingAiActionProvider.notifier).resolve(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () =>
+                ref.read(pendingAiActionProvider.notifier).resolve(true),
+            child: const Text('Confirm'),
+          ),
         ],
       ),
     );

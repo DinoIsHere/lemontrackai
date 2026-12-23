@@ -4,10 +4,20 @@ import 'package:uuid/uuid.dart';
 import '../../../../core/storage/local_store.dart';
 import '../../../../providers/ai_engine_provider.dart';
 import '../../../../providers/local_engine_provider.dart';
+import '../../../../providers/repository_providers.dart';
+import '../../../assignments/data/assignment_repository.dart';
+import '../../../kanban/data/kanban_repository.dart';
+import '../../../schedule/data/schedule_repository.dart';
+import '../../../timeblock/data/time_block_repository.dart';
 import '../../domain/chat_thread.dart';
 import '../../domain/message.dart';
+import '../ai_actions/ai_action.dart';
+import '../ai_actions/ai_action_handlers.dart';
+import '../ai_actions/ai_system_prompt.dart';
+import '../ai_actions/ai_tool_loop.dart';
 import '../ai_chat_service.dart';
 import '../chat_repository.dart';
+import '../../presentation/pending_action.dart';
 
 class LocalChatRepository implements ChatRepository {
   LocalChatRepository({required this.ref, required this.aiConfig})
@@ -157,7 +167,23 @@ class LocalChatRepository implements ChatRepository {
                 'content': m.content,
               })
           .toList();
-      replyText = await service.sendMessage(content, history: history);
+      // A new user message cancels any pending destructive confirmation.
+      ref.read(pendingAiActionProvider.notifier).resolve(false);
+
+      final nativeTools = aiConfig.provider != AiProvider.claude &&
+          aiConfig.provider != AiProvider.local;
+      final loop = AiToolLoop(
+        complete: (loopMessages, {required bool nativeTools}) =>
+            service.completeRaw(loopMessages, nativeTools: nativeTools),
+        execute: (action) => executeAiAction(ref, action),
+        gate: _UiConfirmationGate(ref, threadId),
+      );
+      replyText = await loop.run(
+        userMessage: content,
+        history: history,
+        systemPrompt: buildAiSystemPrompt(DateTime.now(), nativeTools: nativeTools),
+        nativeTools: nativeTools,
+      );
     } catch (e) {
       replyText = 'Error: ${e.toString()}. Check your AI Engine settings.';
     }
@@ -181,5 +207,64 @@ class LocalChatRepository implements ChatRepository {
     }
 
     return reply;
+  }
+}
+
+/// Confirmation gate backed by [pendingAiActionProvider]: surfaces the
+/// action as a Confirm/Cancel bar in the chat screen and awaits the user.
+class _UiConfirmationGate implements AiConfirmationGate {
+  _UiConfirmationGate(this.ref, this.threadId);
+
+  final Ref ref;
+  final String threadId;
+
+  @override
+  Future<bool> confirm(AiAction action) async {
+    final summary = await _summaryFor(action);
+    return ref.read(pendingAiActionProvider.notifier).request(
+          PendingAiAction(threadId: threadId, action: action, summary: summary),
+        );
+  }
+
+  Future<String> _summaryFor(AiAction action) async {
+    final kind = switch (action.action) {
+      'delete_assignment' => 'assignment',
+      'delete_event' => 'event',
+      'delete_card' => 'card',
+      'delete_block' => 'time block',
+      _ => action.action,
+    };
+    final argsTitle = action.args['title'];
+    if (argsTitle is String && argsTitle.isNotEmpty) {
+      return 'Delete $kind "${argsTitle}"?';
+    }
+    final id = action.args['id'];
+    final title = await _entityTitle(action.action, id);
+    return title == null
+        ? 'Delete $kind $id?'
+        : 'Delete $kind "$title"?';
+  }
+
+  Future<String?> _entityTitle(String action, dynamic id) async {
+    if (id is! String) return null;
+    try {
+      switch (action) {
+        case 'delete_assignment':
+          final all = await ref.read(assignmentRepositoryProvider).getAllAssignments();
+          return all.firstWhere((x) => x.id == id).title;
+        case 'delete_event':
+          final all = await ref.read(scheduleRepositoryProvider).getAllEvents();
+          return all.firstWhere((x) => x.id == id).title;
+        case 'delete_card':
+          final all = await ref.read(kanbanRepositoryProvider).getAllCards();
+          return all.firstWhere((x) => x.id == id).title;
+        case 'delete_block':
+          final all = await ref.read(timeBlockRepositoryProvider).getAllBlocks();
+          return all.firstWhere((x) => x.id == id).title;
+      }
+    } catch (_) {
+      return null;
+    }
+    return null;
   }
 }

@@ -3,6 +3,27 @@ import '../../../core/local_engine/chat_template.dart';
 import '../../../core/local_engine/lemon_engine.dart';
 import '../../../core/local_engine/model_locator.dart';
 import '../../../providers/ai_engine_provider.dart';
+import 'ai_actions/ai_action.dart';
+import 'ai_actions/ai_tool_loop.dart';
+
+/// The single tool exposed to OpenAI-compatible providers for the
+/// apply_action layer.
+const Map<String, dynamic> applyActionTool = {
+  'type': 'function',
+  'function': {
+    'name': 'apply_action',
+    'description':
+        'Perform an action in LemonTrack: manage assignments, schedule events, kanban cards, and time blocks.',
+    'parameters': {
+      'type': 'object',
+      'properties': {
+        'action': {'type': 'string'},
+        'args': {'type': 'object'},
+      },
+      'required': ['action', 'args'],
+    },
+  },
+};
 
 /// Named BYOK presets: OpenAI-compatible providers with fixed base URLs.
 /// Returns null for providers that are not presets.
@@ -170,6 +191,180 @@ class AIChatService {
       case AiProvider.together:
         return _sendPreset(config.provider, message, history);
     }
+  }
+
+  /// Raw completion for the apply_action tool loop: full message list
+  /// (including 'system' and, for native flows, 'tool' entries) in, model
+  /// response out. OpenAI-compatible providers get native tools when
+  /// [nativeTools]; Claude/local ignore [nativeTools] and fall back to the
+  /// prompt-based protocol (see buildAiSystemPrompt).
+  Future<AiRawResponse> completeRaw(
+    List<Map<String, dynamic>> messages, {
+    required bool nativeTools,
+  }) async {
+    switch (config.provider) {
+      case AiProvider.openAi:
+        return _rawOpenAiCompatible(
+          'https://api.openai.com',
+          config.openAiKey,
+          config.openAiModel,
+          messages,
+          nativeTools: nativeTools,
+        );
+      case AiProvider.openRouter:
+        return _rawOpenAiCompatible(
+          'https://openrouter.ai/api',
+          config.openRouterKey,
+          config.openRouterModel,
+          messages,
+          nativeTools: nativeTools,
+          extraHeaders: {
+            'HTTP-Referer': 'https://github.com/lemtrackai/lemontrackai',
+            'X-Title': 'LemonTrack',
+          },
+        );
+      case AiProvider.custom:
+        return _rawOpenAiCompatible(
+          config.customBaseUrl,
+          config.customApiKey,
+          config.customModel,
+          messages,
+          nativeTools: nativeTools,
+        );
+      case AiProvider.ollama:
+        return _rawOpenAiCompatible(
+          config.ollamaBaseUrl,
+          '',
+          config.ollamaModel,
+          messages,
+          nativeTools: nativeTools,
+        );
+      case AiProvider.gemini:
+      case AiProvider.groq:
+      case AiProvider.mistral:
+      case AiProvider.deepseek:
+      case AiProvider.xai:
+      case AiProvider.together:
+        final preset = presetFor(config.provider)!;
+        final creds = _presetCredentials(config.provider);
+        return _rawOpenAiCompatible(
+          preset.baseUrl,
+          creds.key,
+          creds.model,
+          messages,
+          nativeTools: nativeTools,
+        );
+      case AiProvider.claude:
+        return _rawClaude(messages);
+      case AiProvider.local:
+        return _rawLocal(messages);
+    }
+  }
+
+  Future<AiRawResponse> _rawOpenAiCompatible(
+    String baseUrl,
+    String apiKey,
+    String model,
+    List<Map<String, dynamic>> messages, {
+    required bool nativeTools,
+    Map<String, String> extraHeaders = const {},
+  }) async {
+    final headers = <String, dynamic>{
+      'Content-Type': 'application/json',
+      ...extraHeaders,
+    };
+    if (apiKey.isNotEmpty) headers['Authorization'] = 'Bearer $apiKey';
+    final response = await _dio.post(
+      '${_trimSlash(baseUrl)}/v1/chat/completions',
+      options: Options(headers: headers),
+      data: {
+        'model': model,
+        'messages': messages,
+        'temperature': 0.7,
+        'stream': false,
+        if (nativeTools) 'tools': [applyActionTool],
+      },
+    );
+    final data = response.data;
+    final choices = data is Map ? data['choices'] : null;
+    if (choices is! List || choices.isEmpty) {
+      throw Exception('Unexpected response from model provider: no choices');
+    }
+    final messageMap = (choices.first as Map?)?['message'] as Map? ?? {};
+    final content = messageMap['content'];
+    final text = content is String ? content : '';
+    AiAction? nativeAction;
+    String? toolCallId;
+    Map<String, dynamic>? rawAssistantMessage;
+    final parsed = parseActionFromToolCall(messageMap.cast<String, dynamic>());
+    if (parsed.ok && parsed.action != null) {
+      nativeAction = parsed.action;
+      final calls = messageMap['tool_calls'] as List;
+      toolCallId = ((calls.first as Map)['id'])?.toString();
+      rawAssistantMessage = Map<String, dynamic>.from(messageMap);
+    }
+    return AiRawResponse(
+      text,
+      nativeAction: nativeAction,
+      toolCallId: toolCallId,
+      rawAssistantMessage: rawAssistantMessage,
+    );
+  }
+
+  Future<AiRawResponse> _rawClaude(List<Map<String, dynamic>> messages) async {
+    if (config.claudeKey.isEmpty) {
+      throw Exception('Claude API key not configured');
+    }
+    final systemParts = <String>[];
+    final chatMessages = <Map<String, dynamic>>[];
+    for (final m in messages) {
+      if (m['role'] == 'system') {
+        systemParts.add(m['content']?.toString() ?? '');
+      } else {
+        chatMessages.add(m);
+      }
+    }
+    final response = await _dio.post(
+      'https://api.anthropic.com/v1/messages',
+      options: Options(headers: {
+        'x-api-key': config.claudeKey,
+        'anthropic-version': '2023-06-13',
+        'Content-Type': 'application/json',
+      }),
+      data: {
+        'model': config.claudeModel,
+        'max_tokens': 1024,
+        if (systemParts.isNotEmpty) 'system': systemParts.join('\n\n'),
+        'messages': chatMessages,
+      },
+    );
+    final content = response.data['content'] as List;
+    return AiRawResponse(content[0]['text'] as String);
+  }
+
+  Future<AiRawResponse> _rawLocal(List<Map<String, dynamic>> messages) async {
+    final engine = localEngine;
+    if (engine == null) {
+      throw Exception(
+        'Local model not loaded. Open AI Engine settings and load a model.',
+      );
+    }
+    final resolved = await resolveModelSource(config.localModelSource);
+    if (!engine.isReady || engine.loadedSource != resolved) {
+      await engine.load(resolved);
+    }
+    final promptMessages = <({String role, String content})>[
+      for (final m in messages)
+        (role: m['role']?.toString() ?? 'user',
+            content: m['content']?.toString() ?? ''),
+    ];
+    final prompt = buildChatPrompt(promptMessages);
+    if (prompt.isEmpty) return const AiRawResponse('');
+    final buffer = StringBuffer();
+    await for (final token in engine.generate(prompt)) {
+      buffer.write(token);
+    }
+    return AiRawResponse(buffer.toString());
   }
 
   ({String key, String model}) _presetCredentials(AiProvider provider) {

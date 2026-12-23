@@ -32,13 +32,14 @@ class NotificationsNotifier extends StateNotifier<NotificationSettings> {
   }
 
   final Ref _ref;
+  bool _dirty = false;
   static const _pushKey = 'notif_push';
   static const _remindersKey = 'notif_reminders';
   static const _emailKey = 'notif_email';
 
   Future<void> _load() async {
     final prefs = await _ref.read(sharedPreferencesProvider.future);
-    if (!mounted) return;
+    if (!mounted || _dirty) return;
     state = NotificationSettings(
       pushEnabled: prefs.getBool(_pushKey) ?? true,
       remindersEnabled: prefs.getBool(_remindersKey) ?? true,
@@ -55,16 +56,19 @@ class NotificationsNotifier extends StateNotifier<NotificationSettings> {
   }
 
   void setPush(bool v) {
+    _dirty = true;
     state = state.copyWith(pushEnabled: v);
     _save();
   }
 
   void setReminders(bool v) {
+    _dirty = true;
     state = state.copyWith(remindersEnabled: v);
     _save();
   }
 
   void setEmail(bool v) {
+    _dirty = true;
     state = state.copyWith(emailEnabled: v);
     _save();
   }

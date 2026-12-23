@@ -4,11 +4,13 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../../../core/utils/date_utils.dart';
 import '../../../features/chat/presentation/chat_controller.dart';
+import '../../../features/schedule/presentation/schedule_controller.dart';
 import '../../../features/schedule/presentation/widgets/event_editor_sheet.dart';
 import '../../../providers/repository_providers.dart';
 import '../../../providers/user_provider.dart';
 import '../../../shared/widgets/chat_input_bar.dart';
 import '../../../shared/widgets/lemon_drawer.dart';
+import 'widgets/assignments_due_card.dart';
 import 'widgets/aurora_effect.dart';
 import 'widgets/gradient_text.dart';
 import 'widgets/schedule_widget.dart';
@@ -141,6 +143,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(scheduleControllerProvider, (_, next) {
+      if (next.hasValue) _load();
+    });
     final name = ref.watch(userNameProvider);
     final theme = Theme.of(context);
     final greeting = greetingForHour(DateTime.now().hour);
@@ -250,7 +255,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                       label: const Text('Add event'),
                                     ),
                                   ),
-                                  const SizedBox(height: 16),
+                                  const AssignmentsDueCard(),
+                                  const SizedBox(height: 8),
                                   SuggestionChips(
                                     onTap: (label) {
                                       _controller.text = label;

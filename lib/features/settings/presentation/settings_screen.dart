@@ -37,8 +37,6 @@ class SettingsScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Settings'),
-        backgroundColor: Colors.transparent,
-        elevation: 0,
       ),
       body: ListView.builder(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),

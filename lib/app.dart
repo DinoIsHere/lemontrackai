@@ -3,6 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/theme/astryx_theme.dart';
+import 'providers/theme_provider.dart';
+import 'features/assignments/presentation/assignment_controller.dart';
+import 'features/assignments/presentation/assignments_screen.dart';
 import 'features/chat/presentation/chat_screen.dart';
 import 'features/home/presentation/home_screen.dart';
 import 'features/kanban/presentation/kanban_board_screen.dart';
@@ -21,15 +24,23 @@ class LemonApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // Ensures assignments load at startup and OS reminders are rescheduled.
+    ref.listen(assignmentControllerProvider, (_, _) {});
+    final themeMode = ref.watch(themeModeProvider);
+    final astryxMode = switch (themeMode) {
+      ThemeMode.light => AstryxColorMode.light,
+      ThemeMode.dark => AstryxColorMode.dark,
+      ThemeMode.system => AstryxColorMode.system,
+    };
     return AstryxThemeProvider(
-      theme: GeminiTheme.theme,
-      mode: AstryxColorMode.dark,
+      theme: LemonTheme.theme,
+      mode: astryxMode,
       child: MaterialApp(
         title: 'Lemon Track',
         debugShowCheckedModeBanner: false,
-        themeMode: ThemeMode.dark,
-        theme: GeminiTheme.materialDark(),
-        darkTheme: GeminiTheme.materialDark(),
+        themeMode: themeMode,
+        theme: LemonTheme.materialLight(),
+        darkTheme: LemonTheme.materialDark(),
         initialRoute: '/',
         routes: {
           '/': (_) => const HomeScreen(),
@@ -40,6 +51,7 @@ class LemonApp extends ConsumerWidget {
           '/schedule': (_) => const ScheduleScreen(),
           '/timeblock': (_) => const TimeBlockScreen(),
           '/kanban': (_) => const KanbanBoardScreen(),
+          '/assignments': (_) => const AssignmentsScreen(),
           '/settings': (_) => const SettingsScreen(),
           '/settings/profile': (_) => const ProfileScreen(),
           '/settings/notifications': (_) => const NotificationsScreen(),

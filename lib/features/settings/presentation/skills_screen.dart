@@ -14,8 +14,6 @@ class SkillsScreen extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
         title: const Text('Skills'),
       ),
       body: ListView.builder(

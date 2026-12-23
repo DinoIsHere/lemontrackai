@@ -4,11 +4,13 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../../../core/utils/date_utils.dart';
 import '../../../features/chat/presentation/chat_controller.dart';
+import '../../../features/schedule/presentation/schedule_controller.dart';
 import '../../../features/schedule/presentation/widgets/event_editor_sheet.dart';
 import '../../../providers/repository_providers.dart';
 import '../../../providers/user_provider.dart';
 import '../../../shared/widgets/chat_input_bar.dart';
 import '../../../shared/widgets/lemon_drawer.dart';
+import 'widgets/assignments_due_card.dart';
 import 'widgets/aurora_effect.dart';
 import 'widgets/gradient_text.dart';
 import 'widgets/schedule_widget.dart';
@@ -27,6 +29,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   List<dynamic> _events = const [];
   Set<DateTime> _busyDays = {};
   bool _loading = false;
+  bool _sending = false;
   final TextEditingController _controller = TextEditingController();
 
   late AnimationController _introController;
@@ -89,14 +92,25 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
 
   Future<void> _send() async {
     final text = _controller.text.trim();
-    if (text.isEmpty) return;
+    if (text.isEmpty || _sending) return;
     _controller.clear();
-    final chatRepo = ref.read(chatRepositoryProvider);
-    final thread = await chatRepo.createThread(title: null);
-    await chatRepo.sendMessage(thread.id, text);
-    ref.invalidate(threadsProvider);
-    if (!mounted) return;
-    Navigator.of(context).pushNamed('/chat', arguments: thread.id);
+    setState(() => _sending = true);
+    try {
+      final chatRepo = ref.read(chatRepositoryProvider);
+      final thread = await chatRepo.createThread(title: null);
+      await chatRepo.sendMessage(thread.id, text);
+      ref.invalidate(threadsProvider);
+      if (!mounted) return;
+      Navigator.of(context).pushNamed('/chat', arguments: thread.id);
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Failed to send: $e')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
   }
 
   void _addEvent() {
@@ -129,6 +143,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(scheduleControllerProvider, (_, next) {
+      if (next.hasValue) _load();
+    });
     final name = ref.watch(userNameProvider);
     final theme = Theme.of(context);
     final greeting = greetingForHour(DateTime.now().hour);
@@ -137,8 +154,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       drawer: const LemonDrawer(),
       appBar: AppBar(
         title: const Text('Lemon Track'),
-        backgroundColor: Colors.transparent,
-        elevation: 0,
       ),
       body: Stack(
         children: [
@@ -240,7 +255,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                       label: const Text('Add event'),
                                     ),
                                   ),
-                                  const SizedBox(height: 16),
+                                  const AssignmentsDueCard(),
+                                  const SizedBox(height: 8),
                                   SuggestionChips(
                                     onTap: (label) {
                                       _controller.text = label;

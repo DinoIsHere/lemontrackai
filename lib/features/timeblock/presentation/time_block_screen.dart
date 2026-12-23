@@ -54,8 +54,6 @@ class _TimeBlockScreenState extends ConsumerState<TimeBlockScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Time Blocks'),
-        backgroundColor: Colors.transparent,
-        elevation: 0,
         leading: IconButton(
           icon: const Icon(Icons.chevron_left),
           onPressed: () => setState(

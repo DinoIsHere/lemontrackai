@@ -6,11 +6,20 @@ import '../../domain/time_block.dart';
 import '../time_block_controller.dart';
 
 class TimeBlockEditorSheet extends ConsumerStatefulWidget {
-  const TimeBlockEditorSheet({super.key, this.block, this.initialStart, this.initialEnd});
+  const TimeBlockEditorSheet({
+    super.key,
+    this.block,
+    this.initialStart,
+    this.initialEnd,
+    this.initialTitle,
+    this.linkedTaskId,
+  });
 
   final TimeBlock? block;
   final DateTime? initialStart;
   final DateTime? initialEnd;
+  final String? initialTitle;
+  final String? linkedTaskId;
 
   @override
   ConsumerState<TimeBlockEditorSheet> createState() => _TimeBlockEditorSheetState();
@@ -28,7 +37,9 @@ class _TimeBlockEditorSheetState extends ConsumerState<TimeBlockEditorSheet> {
   void initState() {
     super.initState();
     final now = DateTime.now();
-    _titleController = TextEditingController(text: widget.block?.title ?? '');
+    _titleController = TextEditingController(
+      text: widget.block?.title ?? widget.initialTitle ?? '',
+    );
     _descController = TextEditingController(text: widget.block?.description ?? '');
     _start = widget.block?.start ?? widget.initialStart ?? DateTime(now.year, now.month, now.day, now.hour + 1);
     _end = widget.block?.end ?? widget.initialEnd ?? _start.add(const Duration(hours: 2));
@@ -99,6 +110,7 @@ class _TimeBlockEditorSheetState extends ConsumerState<TimeBlockEditorSheet> {
         start: _start,
         end: _end,
         description: _descController.text.trim().isEmpty ? null : _descController.text.trim(),
+        linkedTaskId: widget.linkedTaskId ?? widget.block?.linkedTaskId,
         isFocus: _isFocus,
         color: Colors.deepPurple,
       );

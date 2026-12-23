@@ -48,11 +48,7 @@ class _KanbanBoardScreenState extends ConsumerState<KanbanBoardScreen> {
     final controller = ref.watch(kanbanControllerProvider);
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Kanban'),
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-      ),
+      appBar: AppBar(title: const Text('Kanban')),
       floatingActionButton: FloatingActionButton(
         onPressed: () => _openEditor(),
         child: const Icon(Icons.add),

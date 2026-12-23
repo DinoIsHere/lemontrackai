@@ -11,8 +11,6 @@ class ProfileScreen extends ConsumerWidget {
     final userName = ref.watch(userNameProvider);
     return Scaffold(
       appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
         title: const Text('Profile'),
       ),
       body: ListView(

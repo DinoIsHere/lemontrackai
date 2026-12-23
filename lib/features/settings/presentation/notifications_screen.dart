@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../providers/notifications_provider.dart';
+import '../../assignments/data/assignment_reminder_scheduler.dart';
+import '../../assignments/presentation/assignment_controller.dart';
 
 class NotificationsScreen extends ConsumerWidget {
   const NotificationsScreen({super.key});
@@ -13,8 +15,6 @@ class NotificationsScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
         title: const Text('Notifications'),
       ),
       body: ListView(
@@ -22,12 +22,25 @@ class NotificationsScreen extends ConsumerWidget {
           SwitchListTile(
             title: const Text('Push notifications'),
             value: settings.pushEnabled,
-            onChanged: notifier.setPush,
+            onChanged: (v) {
+              notifier.setPush(v);
+              ref
+                  .read(assignmentControllerProvider.notifier)
+                  .syncReminders();
+            },
           ),
           SwitchListTile(
             title: const Text('Reminders'),
             value: settings.remindersEnabled,
-            onChanged: notifier.setReminders,
+            onChanged: (v) {
+              notifier.setReminders(v);
+              if (v) {
+                ref.read(assignmentReminderSchedulerProvider).requestPermission();
+              }
+              ref
+                  .read(assignmentControllerProvider.notifier)
+                  .syncReminders();
+            },
           ),
           SwitchListTile(
             title: const Text('Email notifications'),

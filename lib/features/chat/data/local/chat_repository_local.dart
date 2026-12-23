@@ -3,6 +3,7 @@ import 'package:uuid/uuid.dart';
 
 import '../../../../core/storage/local_store.dart';
 import '../../../../providers/ai_engine_provider.dart';
+import '../../../../providers/local_engine_provider.dart';
 import '../../domain/chat_thread.dart';
 import '../../domain/message.dart';
 import '../ai_chat_service.dart';
@@ -142,8 +143,15 @@ class LocalChatRepository implements ChatRepository {
 
     String replyText;
     try {
-      final service = AIChatService(aiConfig);
+      final service = AIChatService(
+        aiConfig,
+        localEngine: ref.read(localEngineProvider),
+      );
+      // messages already ends with userMsg; AIChatService appends the
+      // current user message itself, so exclude it here to avoid sending
+      // the same user text twice.
       final history = messages
+          .take(messages.length - 1)
           .map((m) => {
                 'role': m.role == MessageRole.user ? 'user' : 'assistant',
                 'content': m.content,

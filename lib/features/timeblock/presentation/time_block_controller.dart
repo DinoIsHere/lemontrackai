@@ -23,8 +23,10 @@ class TimeBlockController extends StateNotifier<AsyncValue<List<TimeBlock>>> {
     state = const AsyncValue.loading();
     try {
       final blocks = await _repo.getAllBlocks();
+      if (!mounted) return;
       state = AsyncValue.data(blocks);
     } catch (e, st) {
+      if (!mounted) return;
       state = AsyncValue.error(e, st);
     }
   }
@@ -33,8 +35,10 @@ class TimeBlockController extends StateNotifier<AsyncValue<List<TimeBlock>>> {
     state = const AsyncValue.loading();
     try {
       final blocks = await _repo.getBlocksForDay(day);
+      if (!mounted) return;
       state = AsyncValue.data(blocks);
     } catch (e, st) {
+      if (!mounted) return;
       state = AsyncValue.error(e, st);
     }
   }

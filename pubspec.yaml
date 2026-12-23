@@ -26,6 +26,8 @@ dependencies:
   llamadart: ^0.35.0
   url_launcher: ^6.3.3
   crypto: ^3.0.8
+  flutter_local_notifications: ^23.2.0
+  timezone: ^0.11.2
 
 dev_dependencies:
   flutter_test:

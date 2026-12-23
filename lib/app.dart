@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/theme/astryx_theme.dart';
 import 'providers/theme_provider.dart';
+import 'features/assignments/presentation/assignment_controller.dart';
 import 'features/assignments/presentation/assignments_screen.dart';
 import 'features/chat/presentation/chat_screen.dart';
 import 'features/home/presentation/home_screen.dart';
@@ -23,6 +24,8 @@ class LemonApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // Ensures assignments load at startup and OS reminders are rescheduled.
+    ref.listen(assignmentControllerProvider, (_, _) {});
     final themeMode = ref.watch(themeModeProvider);
     final astryxMode = switch (themeMode) {
       ThemeMode.light => AstryxColorMode.light,

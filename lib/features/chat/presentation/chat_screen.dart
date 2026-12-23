@@ -114,7 +114,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
               },
             ),
           ),
-          if (showPending) _AiConfirmationBar(pending: pending!),
+          if (showPending) _AiConfirmationBar(pending: pending),
           ChatInputBar(controller: _controller, onSend: _send),
         ],
       ),

@@ -1,7 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lemontrackai/core/local_engine/lemon_engine.dart';
 import 'package:lemontrackai/features/chat/data/ai_chat_service.dart';

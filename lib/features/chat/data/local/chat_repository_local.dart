@@ -5,10 +5,6 @@ import '../../../../core/storage/local_store.dart';
 import '../../../../providers/ai_engine_provider.dart';
 import '../../../../providers/local_engine_provider.dart';
 import '../../../../providers/repository_providers.dart';
-import '../../../assignments/data/assignment_repository.dart';
-import '../../../kanban/data/kanban_repository.dart';
-import '../../../schedule/data/schedule_repository.dart';
-import '../../../timeblock/data/time_block_repository.dart';
 import '../../domain/chat_thread.dart';
 import '../../domain/message.dart';
 import '../ai_actions/ai_action.dart';
@@ -236,7 +232,7 @@ class _UiConfirmationGate implements AiConfirmationGate {
     };
     final argsTitle = action.args['title'];
     if (argsTitle is String && argsTitle.isNotEmpty) {
-      return 'Delete $kind "${argsTitle}"?';
+      return 'Delete $kind "$argsTitle"?';
     }
     final id = action.args['id'];
     final title = await _entityTitle(action.action, id);

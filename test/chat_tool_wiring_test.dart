@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -91,7 +90,7 @@ void main() {
   }
 
   /// Waits until the AI engine loaded the seeded custom config.
-  Future<void> _waitEngineLoaded(ProviderContainer c) async {
+  Future<void> waitEngineLoaded(ProviderContainer c) async {
     final ok = await _waitUntil(() =>
         c.read(aiEngineProvider).provider == AiProvider.custom &&
         c.read(aiEngineProvider).customBaseUrl == baseUrl);
@@ -102,7 +101,7 @@ void main() {
       () async {
     final c = container();
     addTearDown(c.dispose);
-    await _waitEngineLoaded(c);
+    await waitEngineLoaded(c);
 
     final repo = c.read(chatRepositoryProvider) as LocalChatRepository;
     final thread = await repo.createThread();
@@ -153,7 +152,7 @@ void main() {
   test('declined destructive action leaves data intact', () async {
     final c = container();
     addTearDown(c.dispose);
-    await _waitEngineLoaded(c);
+    await waitEngineLoaded(c);
 
     final repo = c.read(chatRepositoryProvider) as LocalChatRepository;
     final thread = await repo.createThread();
@@ -182,7 +181,7 @@ void main() {
   test('non-destructive create runs without confirmation', () async {
     final c = container();
     addTearDown(c.dispose);
-    await _waitEngineLoaded(c);
+    await waitEngineLoaded(c);
 
     final repo = c.read(chatRepositoryProvider) as LocalChatRepository;
     final thread = await repo.createThread();

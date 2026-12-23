@@ -22,14 +22,14 @@ class LemonApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return AstryxThemeProvider(
-      theme: GeminiTheme.theme,
+      theme: LemonTheme.theme,
       mode: AstryxColorMode.dark,
       child: MaterialApp(
         title: 'Lemon Track',
         debugShowCheckedModeBanner: false,
         themeMode: ThemeMode.dark,
-        theme: GeminiTheme.materialDark(),
-        darkTheme: GeminiTheme.materialDark(),
+        theme: LemonTheme.materialDark(),
+        darkTheme: LemonTheme.materialDark(),
         initialRoute: '/',
         routes: {
           '/': (_) => const HomeScreen(),

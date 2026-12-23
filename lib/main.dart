@@ -6,6 +6,6 @@ import 'app.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  GoogleFonts.plusJakartaSans();
+  GoogleFonts.roboto();
   runApp(const ProviderScope(child: LemonApp()));
 }

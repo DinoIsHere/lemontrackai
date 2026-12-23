@@ -181,6 +181,84 @@ class AssignmentLinkService {
     return '[${a.subject}] $notes';
   }
 
+  Future<Assignment?> applyKanbanCardChange(KanbanCard card) async {
+    final match = await _findAssignmentByCardId(card.id);
+    if (match == null) return null;
+
+    final newStatus = assignmentStatusFor(card.status);
+    final newTitle = card.title;
+    final newDue = card.dueDate ?? match.dueDate;
+    if (match.status == newStatus &&
+        match.title == newTitle &&
+        match.dueDate == newDue) {
+      return null;
+    }
+    return updateAssignment(
+      match.copyWith(title: newTitle, dueDate: newDue, status: newStatus),
+    );
+  }
+
+  Future<Assignment?> applyKanbanCardDeleted(String cardId) async {
+    final match = await _findAssignmentByCardId(cardId);
+    if (match == null) return null;
+    final cleared = match.copyWith(linkedKanbanCardId: null);
+    await _assignments.updateAssignment(cleared);
+    return cleared;
+  }
+
+  Future<Assignment?> applyEventChange(ScheduleEvent event) async {
+    final match = await _findAssignmentByEventId(event.id);
+    if (match == null) return null;
+    if (match.title == event.title && match.dueDate == event.start) {
+      return null;
+    }
+    return updateAssignment(
+      match.copyWith(title: event.title, dueDate: event.start),
+    );
+  }
+
+  Future<Assignment?> applyEventDeleted(String eventId) async {
+    final match = await _findAssignmentByEventId(eventId);
+    if (match == null) return null;
+    final cleared = match.copyWith(linkedEventId: null);
+    await _assignments.updateAssignment(cleared);
+    final cardId = cleared.linkedKanbanCardId;
+    if (cardId != null) {
+      final card = await _findCard(cardId);
+      if (card != null && card.linkedEventId != null) {
+        await _kanban.updateCard(
+          KanbanCard(
+            id: card.id,
+            title: card.title,
+            description: card.description,
+            status: card.status,
+            order: card.order,
+            dueDate: card.dueDate,
+            linkedTimeBlockId: card.linkedTimeBlockId,
+            linkedEventId: null,
+          ),
+        );
+      }
+    }
+    return cleared;
+  }
+
+  Future<Assignment?> _findAssignmentByCardId(String cardId) async {
+    final all = await _assignments.getAllAssignments();
+    for (final a in all) {
+      if (a.linkedKanbanCardId == cardId) return a;
+    }
+    return null;
+  }
+
+  Future<Assignment?> _findAssignmentByEventId(String eventId) async {
+    final all = await _assignments.getAllAssignments();
+    for (final a in all) {
+      if (a.linkedEventId == eventId) return a;
+    }
+    return null;
+  }
+
   Future<Assignment?> _findAssignment(String id) async {
     final all = await _assignments.getAllAssignments();
     for (final a in all) {

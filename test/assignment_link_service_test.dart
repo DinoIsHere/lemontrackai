@@ -133,6 +133,126 @@ void main() {
     });
   });
 
+  group('reverse sync from kanban and schedule', () {
+    test('moving the linked card to done marks the assignment done and removes its event', () async {
+      await service.createAssignment(draft());
+      final card = (await kanban.getAllCards()).single;
+
+      final changed = await service.applyKanbanCardChange(
+        card.copyWith(status: KanbanStatus.done),
+      );
+
+      expect(changed, isNotNull);
+      expect(changed!.status, AssignmentStatus.done);
+      expect(changed.linkedEventId, isNull);
+      expect(await schedule.getAllEvents(), isEmpty);
+      expect((await assignments.getAllAssignments()).single.status, AssignmentStatus.done);
+      expect((await kanban.getAllCards()).single.status, KanbanStatus.done);
+    });
+
+    test('moving the linked card back to todo un-completes and recreates the event', () async {
+      await service.createAssignment(draft());
+      var card = (await kanban.getAllCards()).single;
+      await service.applyKanbanCardChange(card.copyWith(status: KanbanStatus.done));
+
+      card = (await kanban.getAllCards()).single;
+      final changed = await service.applyKanbanCardChange(
+        card.copyWith(status: KanbanStatus.todo),
+      );
+
+      expect(changed, isNotNull);
+      expect(changed!.status, AssignmentStatus.pending);
+      final event = (await schedule.getAllEvents()).single;
+      expect(changed.linkedEventId, event.id);
+      expect((await kanban.getAllCards()).single.linkedEventId, event.id);
+    });
+
+    test('editing the card title updates the assignment and its event', () async {
+      await service.createAssignment(draft());
+      final card = (await kanban.getAllCards()).single;
+
+      final changed = await service.applyKanbanCardChange(
+        card.copyWith(title: 'Renamed report'),
+      );
+
+      expect(changed!.title, 'Renamed report');
+      expect((await assignments.getAllAssignments()).single.title, 'Renamed report');
+      expect((await schedule.getAllEvents()).single.title, 'Renamed report');
+    });
+
+    test('deleting the linked card clears the card link and keeps the assignment', () async {
+      await service.createAssignment(draft());
+      final card = (await kanban.getAllCards()).single;
+
+      final changed = await service.applyKanbanCardDeleted(card.id);
+
+      expect(changed, isNotNull);
+      expect(changed!.linkedKanbanCardId, isNull);
+      expect((await assignments.getAllAssignments()).single.id, 'a1');
+    });
+
+    test('editing the linked event updates assignment title and due date and the card', () async {
+      await service.createAssignment(draft());
+      final event = (await schedule.getAllEvents()).single;
+      final newStart = DateTime(2027, 1, 2, 9);
+
+      final changed = await service.applyEventChange(
+        event.copyWith(title: 'Moved lab', start: newStart, end: newStart.add(const Duration(hours: 2))),
+      );
+
+      expect(changed!.title, 'Moved lab');
+      expect(changed.dueDate, newStart);
+      final stored = (await assignments.getAllAssignments()).single;
+      expect(stored.title, 'Moved lab');
+      expect(stored.dueDate, newStart);
+      final card = (await kanban.getAllCards()).single;
+      expect(card.title, 'Moved lab');
+      expect(card.dueDate, newStart);
+    });
+
+    test('deleting the linked event clears the event link and card link', () async {
+      await service.createAssignment(draft());
+      final event = (await schedule.getAllEvents()).single;
+
+      final changed = await service.applyEventDeleted(event.id);
+
+      expect(changed, isNotNull);
+      expect(changed!.linkedEventId, isNull);
+      expect((await assignments.getAllAssignments()).single.linkedEventId, isNull);
+      expect((await kanban.getAllCards()).single.linkedEventId, isNull);
+    });
+
+    test('unlinked records return null and change nothing', () async {
+      await service.createAssignment(draft());
+
+      expect(
+        await service.applyKanbanCardChange(
+          const KanbanCard(id: 'other', title: 'Other', status: KanbanStatus.done),
+        ),
+        isNull,
+      );
+      expect(await service.applyKanbanCardDeleted('other'), isNull);
+      expect(
+        await service.applyEventChange(
+          ScheduleEvent(
+            id: 'other',
+            title: 'Other',
+            start: DateTime(2027, 1, 1),
+            end: DateTime(2027, 1, 1, 1),
+            category: ScheduleCategory.other,
+          ),
+        ),
+        isNull,
+      );
+      expect(await service.applyEventDeleted('other'), isNull);
+
+      final stored = (await assignments.getAllAssignments()).single;
+      expect(stored.title, 'Lab report');
+      expect(stored.dueDate, due);
+      expect(stored.status, AssignmentStatus.pending);
+    });
+  });
+
   group('delete', () {
     test('removes event and card, keeps the time block but clears its link', () async {
       await service.createAssignment(draft());

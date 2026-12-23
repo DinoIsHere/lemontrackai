@@ -13,6 +13,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 class FakeLemonEngine implements LemonEngine {
   String? loaded;
+  Object? loadError;
   bool _ready = false;
 
   @override
@@ -23,6 +24,7 @@ class FakeLemonEngine implements LemonEngine {
 
   @override
   Future<void> load(String modelSource, {LocalLoadProgress? onProgress}) async {
+    if (loadError != null) throw loadError!;
     loaded = modelSource;
     _ready = true;
   }
@@ -33,6 +35,14 @@ class FakeLemonEngine implements LemonEngine {
 
   @override
   void stop() {}
+
+  bool unloaded = false;
+
+  @override
+  Future<void> unload() async {
+    unloaded = true;
+    _ready = false;
+  }
 
   @override
   void dispose() {}
@@ -239,5 +249,61 @@ void main() {
       findsOneWidget,
     );
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('failed manual load does not persist the typed source',
+      (tester) async {
+    tester.view.physicalSize = const Size(900, 2600);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    SharedPreferences.setMockInitialValues({});
+    FakeManagerNotifier.items = [];
+    final fake = FakeLemonEngine()
+      ..loadError = const EngineLoadException('boom');
+    final container = ProviderContainer(
+      overrides: [
+        sharedPreferencesProvider.overrideWith(
+          (ref) async => SharedPreferences.getInstance(),
+        ),
+        localEngineProvider.overrideWithValue(fake),
+        modelManagerProvider.overrideWith((ref) => FakeManagerNotifier(ref)),
+      ],
+    );
+    addTearDown(container.dispose);
+    const defaultSource =
+        'hf://unsloth/SmolLM2-135M-Instruct-GGUF/SmolLM2-135M-Instruct-Q2_K.gguf';
+    expect(
+      container.read(aiEngineProvider).localModelSource,
+      defaultSource,
+    );
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const MaterialApp(home: AiEngineScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(
+      find.bySubtype<DropdownButtonFormField<AiProvider>>().first,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Local (on-device)').last);
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.byType(TextField).first,
+      'hf://bogus/nope.gguf',
+    );
+    await tester.tap(find.text('Load model'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('boom'), findsOneWidget);
+    expect(
+      container.read(aiEngineProvider).localModelSource,
+      defaultSource,
+    );
   });
 }

@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../features/models/data/model_store.dart';
 import 'ai_engine_provider.dart';
+import 'local_engine_provider.dart';
 
 /// Installed local models in the configured store.
 class ModelManagerNotifier extends StateNotifier<AsyncValue<List<InstalledModel>>> {
@@ -37,11 +38,19 @@ class ModelManagerNotifier extends StateNotifier<AsyncValue<List<InstalledModel>
   }
 
   /// Deletes [path]; clears the active model source if it referred to
-  /// that file (by path or by `hf://`/URL file name).
+  /// that file (by path or by `hf://`/URL file name). The active model is
+  /// unloaded first so its file is not locked by the native engine.
   Future<void> delete(String path) async {
-    await deleteInstalled(path);
     final notifier = _ref.read(aiEngineProvider.notifier);
-    if (sourceMatchesPath(_ref.read(aiEngineProvider).localModelSource, path)) {
+    final isActive = sourceMatchesPath(
+      _ref.read(aiEngineProvider).localModelSource,
+      path,
+    );
+    if (isActive) {
+      await _ref.read(localEngineProvider).unload();
+    }
+    await deleteInstalled(path);
+    if (isActive) {
       notifier.setLocalModelSource('');
     }
     await refresh();

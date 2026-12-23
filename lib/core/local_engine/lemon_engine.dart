@@ -24,6 +24,10 @@ abstract class LemonEngine {
   /// Throws [EngineLoadException] on failure.
   Future<void> load(String modelSource, {LocalLoadProgress? onProgress});
 
+  /// Unloads the current model (e.g. before deleting its file) without
+  /// disposing the engine: a later [load] works again.
+  Future<void> unload();
+
   /// Generates reply tokens for [prompt]. Throws [StateError] when not
   /// loaded, already generating, or disposed.
   Stream<String> generate(String prompt);
@@ -66,15 +70,26 @@ abstract class GuardedLemonEngine implements LemonEngine {
     if (_disposed) throw StateError('Engine has been disposed');
     if (_busy) throw StateError('Engine is already generating');
     if (_loading) throw StateError('Engine is already loading a model');
+    final hadPrevious = _ready && _loadedSource != null;
     _loading = true;
     _ready = false;
     try {
       await loadModel(modelSource, onProgress);
     } on EngineLoadException {
-      _loadedSource = null;
+      // Backend contract: failed loads keep the previous model intact
+      // (swap-after-success), so restore readiness instead of stranding it.
+      if (hadPrevious) {
+        _ready = true;
+      } else {
+        _loadedSource = null;
+      }
       rethrow;
     } catch (e) {
-      _loadedSource = null;
+      if (hadPrevious) {
+        _ready = true;
+      } else {
+        _loadedSource = null;
+      }
       throw EngineLoadException(e.toString());
     } finally {
       _loading = false;
@@ -86,6 +101,16 @@ abstract class GuardedLemonEngine implements LemonEngine {
     }
     _ready = true;
     _loadedSource = modelSource;
+  }
+
+  @override
+  Future<void> unload() async {
+    if (_disposed) throw StateError('Engine has been disposed');
+    if (_loading) throw StateError('Engine is already loading a model');
+    stop();
+    _ready = false;
+    _loadedSource = null;
+    await disposeModelAsync();
   }
 
   @override
@@ -174,6 +199,8 @@ abstract class GuardedLemonEngine implements LemonEngine {
   }
 
   /// Backend load. Throw [EngineLoadException] with a readable message.
+  /// On failure the previously loaded model MUST remain intact
+  /// (load-into-new, swap-after-success): the guard restores readiness.
   Future<void> loadModel(String modelSource, LocalLoadProgress? onProgress);
 
   /// Backend generation for an already-templated [prompt].
@@ -181,6 +208,12 @@ abstract class GuardedLemonEngine implements LemonEngine {
 
   /// Backend teardown. Must tolerate being called once.
   void disposeModel();
+
+  /// Async backend teardown for [unload] (must release file locks before
+  /// returning). Defaults to the sync [disposeModel].
+  Future<void> disposeModelAsync() async {
+    disposeModel();
+  }
 
   /// Optional backend stop hook (e.g. cancel in-flight decode).
   void stopModel() {}

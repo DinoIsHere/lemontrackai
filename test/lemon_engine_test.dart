@@ -10,7 +10,7 @@ class FakeEngine extends GuardedLemonEngine {
     this.loadGate,
   });
 
-  final bool failInit;
+  bool failInit;
   final bool hangGenerate;
   final Completer<void>? loadGate;
   bool throwSyncOnGenerate = false;
@@ -150,6 +150,33 @@ void main() {
     await pumpEventQueue();
     expect(collected, isEmpty);
     expect(error, isA<StateError>());
+    engine.dispose();
+  });
+
+  test('failed reload keeps the previous model ready and usable', () async {
+    final engine = FakeEngine();
+    await engine.load('good.gguf');
+    engine.failInit = true;
+    await expectLater(
+      engine.load('bogus.gguf'),
+      throwsA(isA<EngineLoadException>()),
+    );
+    expect(engine.isReady, isTrue);
+    expect(engine.loadedSource, 'good.gguf');
+    final tokens = await engine.generate('p').toList();
+    expect(tokens, ['Hello', ' world']);
+    engine.dispose();
+  });
+
+  test('unload clears ready state and allows reload', () async {
+    final engine = FakeEngine();
+    await engine.load('model.gguf');
+    await engine.unload();
+    expect(engine.isReady, isFalse);
+    expect(engine.loadedSource, isNull);
+    expect(() => engine.generate('p'), throwsA(isA<StateError>()));
+    await engine.load('model.gguf');
+    expect(engine.isReady, isTrue);
     engine.dispose();
   });
 

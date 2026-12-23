@@ -30,6 +30,9 @@ class FakeLemonEngine implements LemonEngine {
   void stop() {}
 
   @override
+  Future<void> unload() async {}
+
+  @override
   void dispose() {}
 }
 

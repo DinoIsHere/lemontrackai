@@ -25,10 +25,19 @@ class AiEngineScreen extends ConsumerWidget {
         padding: const EdgeInsets.all(16),
         children: [
           const ConnectionsSection(),
-          if (isLocal) ...[
-            const SizedBox(height: 16),
-            const LocalModelSection(),
-          ],
+          // State (fetch/load in flight, typed text, status) survives
+          // provider switches instead of remounting mid-operation.
+          Visibility(
+            visible: isLocal,
+            maintainState: true,
+            child: const Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SizedBox(height: 16),
+                LocalModelSection(),
+              ],
+            ),
+          ),
         ],
       ),
     );

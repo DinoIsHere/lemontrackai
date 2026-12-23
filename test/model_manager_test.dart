@@ -2,7 +2,9 @@ import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lemontrackai/core/local_engine/lemon_engine.dart';
 import 'package:lemontrackai/providers/ai_engine_provider.dart';
+import 'package:lemontrackai/providers/local_engine_provider.dart';
 import 'package:lemontrackai/providers/model_manager_provider.dart';
 import 'package:lemontrackai/providers/shared_prefs_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -31,6 +33,33 @@ Future<void> _waitFor(bool Function() condition) async {
   }
 }
 
+class RecordingEngine implements LemonEngine {
+  bool unloaded = false;
+
+  @override
+  bool get isReady => true;
+
+  @override
+  String? get loadedSource => null;
+
+  @override
+  Future<void> load(String modelSource, {LocalLoadProgress? onProgress}) async {}
+
+  @override
+  Future<void> unload() async {
+    unloaded = true;
+  }
+
+  @override
+  Stream<String> generate(String prompt) => const Stream.empty();
+
+  @override
+  void stop() {}
+
+  @override
+  void dispose() {}
+}
+
 void main() {
   test('deleting an hf-sourced model clears the active pointer', () async {
     final tmp = await Directory.systemTemp.createTemp('lemon_mgr_');
@@ -54,6 +83,41 @@ void main() {
     await manager.refresh();
     await manager.delete(file.path);
 
+    expect(await file.exists(), isFalse);
+    expect(container.read(aiEngineProvider).localModelSource, '');
+  });
+
+  test('deleting the active model unloads the engine first', () async {
+    final tmp = await Directory.systemTemp.createTemp('lemon_mgr_unload_');
+    addTearDown(() => tmp.delete(recursive: true));
+    final file = File('${tmp.path}/active-model.gguf');
+    await file.writeAsBytes([1, 2, 3]);
+
+    SharedPreferences.setMockInitialValues({
+      'ai_provider': 'local',
+      'ai_local_store_dir': tmp.path,
+      'ai_local_model_source': file.path,
+    });
+    final engine = RecordingEngine();
+    final container = ProviderContainer(
+      overrides: [
+        sharedPreferencesProvider.overrideWith(
+          (ref) async => SharedPreferences.getInstance(),
+        ),
+        localEngineProvider.overrideWithValue(engine),
+      ],
+    );
+    addTearDown(container.dispose);
+    container.read(aiEngineProvider.notifier);
+    await container.read(sharedPreferencesProvider.future);
+    for (var i = 0; i < 50; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+    }
+    expect(container.read(aiEngineProvider).localModelSource, file.path);
+
+    await container.read(modelManagerProvider.notifier).delete(file.path);
+
+    expect(engine.unloaded, isTrue);
     expect(await file.exists(), isFalse);
     expect(container.read(aiEngineProvider).localModelSource, '');
   });

@@ -78,16 +78,23 @@ class _LocalModelSectionState extends ConsumerState<LocalModelSection> {
   }
 
   Future<void> _loadLocalModel() async {
+    // The text field is not persisted per keystroke: the typed source is
+    // applied only after a successful load, so a typo can't strand the
+    // previously working model.
+    final source = _localModelSource.text.trim();
+    if (source.isEmpty) {
+      _setStatus('Enter a model source first', isError: true);
+      return;
+    }
     setState(() {
       _loadingLocal = true;
       _localStatus = null;
     });
     try {
       final engine = ref.read(localEngineProvider);
-      final resolved = await resolveModelSource(
-        ref.read(aiEngineProvider).localModelSource,
-      );
+      final resolved = await resolveModelSource(source);
       await engine.load(resolved);
+      ref.read(aiEngineProvider.notifier).setLocalModelSource(source);
       if (!mounted) return;
       _setStatus('Model loaded');
     } catch (e) {
@@ -319,9 +326,9 @@ class _LocalModelSectionState extends ConsumerState<LocalModelSection> {
           controller: _localModelSource,
           decoration: const InputDecoration(
             hintText: 'hf://owner/repo/model.gguf or a .gguf file path',
+            helperText: 'Applied when Load succeeds',
             border: OutlineInputBorder(),
           ),
-          onChanged: notifier.setLocalModelSource,
         ),
         const SizedBox(height: 12),
         _installedDropdown(config),

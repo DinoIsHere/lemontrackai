@@ -209,44 +209,47 @@ class _ConnectionsSectionState extends ConsumerState<ConnectionsSection> {
   }
 
   Future<void> _connectOpenRouterInner() async {
+    // Captured before awaits: safe to use even if this section unmounts
+    // mid-flow; only controller setState remains mounted-gated below.
+    final launcher = ref.read(openRouterAuthLauncherProvider);
+    final exchange = ref.read(openRouterCodeExchangeProvider);
+    final aiNotifier = ref.read(aiEngineProvider.notifier);
+    final messenger = ScaffoldMessenger.of(context);
     final pair = generatePkcePair();
     final uri = Uri.parse(buildOpenRouterAuthUrl(pair.challenge));
     bool launched;
     try {
-      launched = await ref.read(openRouterAuthLauncherProvider)(uri);
+      launched = await launcher(uri);
     } catch (_) {
       launched = false;
     }
-    if (!mounted) return;
     if (!launched) {
-      ScaffoldMessenger.of(context).showSnackBar(
+      messenger.showSnackBar(
         const SnackBar(
           content: Text('Could not open browser for OpenRouter sign-in'),
         ),
       );
       return;
     }
+    if (!mounted) return;
     final code = await showDialog<String>(
       context: context,
       builder: (_) => const _OpenRouterCodeDialog(),
     );
     if (code == null || code.isEmpty || !mounted) return;
     try {
-      final key = await ref
-          .read(openRouterCodeExchangeProvider)(
-            code: code,
-            verifier: pair.verifier,
-          )
-          .timeout(const Duration(seconds: 30));
-      ref.read(aiEngineProvider.notifier).setOpenRouterKey(key);
-      if (!mounted) return;
-      setState(() => _openRouterKey.text = key);
-      ScaffoldMessenger.of(context).showSnackBar(
+      final key = await exchange(
+        code: code,
+        verifier: pair.verifier,
+      ).timeout(const Duration(seconds: 30));
+      aiNotifier.setOpenRouterKey(key);
+      messenger.showSnackBar(
         const SnackBar(content: Text('OpenRouter connected')),
       );
-    } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
+      setState(() => _openRouterKey.text = key);
+    } catch (e) {
+      messenger.showSnackBar(
         SnackBar(content: Text('OpenRouter connect failed: $e')),
       );
     }

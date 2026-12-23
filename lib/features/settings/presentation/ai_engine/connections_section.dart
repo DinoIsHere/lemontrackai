@@ -41,7 +41,6 @@ class _OpenRouterCodeDialogState extends State<_OpenRouterCodeDialog> {
             controller: _controller,
             decoration: const InputDecoration(
               labelText: 'Authorization code',
-              border: OutlineInputBorder(),
             ),
           ),
         ],
@@ -141,7 +140,7 @@ class _ConnectionsSectionState extends ConsumerState<ConnectionsSection> {
         TextField(
           controller: controller,
           obscureText: true,
-          decoration: const InputDecoration(border: OutlineInputBorder()),
+          decoration: const InputDecoration(),
           onChanged: onChanged,
         ),
       ],
@@ -168,7 +167,6 @@ class _ConnectionsSectionState extends ConsumerState<ConnectionsSection> {
       },
       decoration: const InputDecoration(
         labelText: 'Model',
-        border: OutlineInputBorder(),
       ),
     );
   }
@@ -193,7 +191,6 @@ class _ConnectionsSectionState extends ConsumerState<ConnectionsSection> {
       },
       decoration: const InputDecoration(
         labelText: 'Model',
-        border: OutlineInputBorder(),
       ),
     );
   }
@@ -349,7 +346,7 @@ class _ConnectionsSectionState extends ConsumerState<ConnectionsSection> {
               });
             }
           },
-          decoration: const InputDecoration(border: OutlineInputBorder()),
+          decoration: const InputDecoration(),
         ),
         if (_modelsError != null) ...[
           const SizedBox(height: 8),
@@ -370,7 +367,7 @@ class _ConnectionsSectionState extends ConsumerState<ConnectionsSection> {
           TextField(
             controller: _openAiKey,
             obscureText: true,
-            decoration: const InputDecoration(border: OutlineInputBorder()),
+            decoration: const InputDecoration(),
             onChanged: notifier.setOpenAiKey,
           ),
           const SizedBox(height: 12),
@@ -385,14 +382,13 @@ class _ConnectionsSectionState extends ConsumerState<ConnectionsSection> {
           TextField(
             controller: _claudeKey,
             obscureText: true,
-            decoration: const InputDecoration(border: OutlineInputBorder()),
+            decoration: const InputDecoration(),
             onChanged: notifier.setClaudeKey,
           ),
           const SizedBox(height: 12),
           TextField(
             decoration: const InputDecoration(
               labelText: 'Model',
-              border: OutlineInputBorder(),
             ),
             controller: TextEditingController(text: config.claudeModel),
             onChanged: notifier.setClaudeModel,
@@ -407,7 +403,7 @@ class _ConnectionsSectionState extends ConsumerState<ConnectionsSection> {
           TextField(
             controller: _openRouterKey,
             obscureText: true,
-            decoration: const InputDecoration(border: OutlineInputBorder()),
+            decoration: const InputDecoration(),
             onChanged: notifier.setOpenRouterKey,
           ),
           const SizedBox(height: 8),
@@ -428,7 +424,6 @@ class _ConnectionsSectionState extends ConsumerState<ConnectionsSection> {
             controller: _customBaseUrl,
             decoration: const InputDecoration(
               hintText: 'http://localhost:8080',
-              border: OutlineInputBorder(),
             ),
             onChanged: notifier.setCustomBaseUrl,
           ),
@@ -441,7 +436,7 @@ class _ConnectionsSectionState extends ConsumerState<ConnectionsSection> {
           TextField(
             controller: _customApiKey,
             obscureText: true,
-            decoration: const InputDecoration(border: OutlineInputBorder()),
+            decoration: const InputDecoration(),
             onChanged: notifier.setCustomApiKey,
           ),
           const SizedBox(height: 12),
@@ -455,7 +450,7 @@ class _ConnectionsSectionState extends ConsumerState<ConnectionsSection> {
           const SizedBox(height: 8),
           TextField(
             controller: _ollamaUrl,
-            decoration: const InputDecoration(border: OutlineInputBorder()),
+            decoration: const InputDecoration(),
             onChanged: notifier.setOllamaBaseUrl,
           ),
           const SizedBox(height: 12),

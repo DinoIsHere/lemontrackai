@@ -200,7 +200,6 @@ class _LocalModelSectionState extends ConsumerState<LocalModelSection> {
           },
           decoration: const InputDecoration(
             labelText: 'Installed models',
-            border: OutlineInputBorder(),
           ),
         );
       },
@@ -327,7 +326,6 @@ class _LocalModelSectionState extends ConsumerState<LocalModelSection> {
           decoration: const InputDecoration(
             hintText: 'hf://owner/repo/model.gguf or a .gguf file path',
             helperText: 'Applied when Load succeeds',
-            border: OutlineInputBorder(),
           ),
         ),
         const SizedBox(height: 12),
@@ -368,7 +366,6 @@ class _LocalModelSectionState extends ConsumerState<LocalModelSection> {
           decoration: const InputDecoration(
             labelText: 'Custom store directory (empty = default)',
             helperText: 'Absolute path — press Enter to apply',
-            border: OutlineInputBorder(),
           ),
           onSubmitted: (value) {
             final v = value.trim();
@@ -411,7 +408,6 @@ class _LocalModelSectionState extends ConsumerState<LocalModelSection> {
           },
           decoration: const InputDecoration(
             labelText: 'Context size',
-            border: OutlineInputBorder(),
           ),
         ),
         const SizedBox(height: 12),
@@ -429,7 +425,6 @@ class _LocalModelSectionState extends ConsumerState<LocalModelSection> {
           },
           decoration: const InputDecoration(
             labelText: 'Threads',
-            border: OutlineInputBorder(),
           ),
         ),
         const SizedBox(height: 12),
@@ -447,7 +442,6 @@ class _LocalModelSectionState extends ConsumerState<LocalModelSection> {
           },
           decoration: const InputDecoration(
             labelText: 'Max reply tokens',
-            border: OutlineInputBorder(),
           ),
         ),
         const SizedBox(height: 12),
@@ -492,7 +486,6 @@ class _LocalModelSectionState extends ConsumerState<LocalModelSection> {
           decoration: const InputDecoration(
             labelText: 'Custom source',
             hintText: 'hf://owner/repo/model.gguf or https://…/model.gguf',
-            border: OutlineInputBorder(),
           ),
         ),
         const SizedBox(height: 8),

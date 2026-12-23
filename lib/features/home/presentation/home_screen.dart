@@ -149,8 +149,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       drawer: const LemonDrawer(),
       appBar: AppBar(
         title: const Text('Lemon Track'),
-        backgroundColor: Colors.transparent,
-        elevation: 0,
       ),
       body: Stack(
         children: [

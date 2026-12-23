@@ -18,8 +18,6 @@ class AiEngineScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('AI Engine'),
-        backgroundColor: Colors.transparent,
-        elevation: 0,
       ),
       body: ListView(
         padding: const EdgeInsets.all(16),

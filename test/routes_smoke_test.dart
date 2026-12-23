@@ -37,13 +37,24 @@ void main() {
     }
 
     // In-tree token assertion (plan Task 2): a pushed route sees the
-    // Astryx scope and resolves the Gemini background.
+    // Astryx scope and resolves the Google light background by default.
     navigator.pushNamed('/schedule');
     await tester.pump(const Duration(seconds: 1));
     await tester.pump(const Duration(seconds: 1));
     final scheduleCtx = tester.element(find.byType(Scaffold).last);
     expect(
       AstryxTheme.of(scheduleCtx).color(AstryxColorToken.backgroundBody),
+      const Color(0xFFFFFFFF),
+    );
+
+    // Same route under a dark platform resolves the Gemini dark palette.
+    tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+    addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+    await tester.pump(const Duration(seconds: 1));
+    expect(
+      AstryxTheme.of(
+        tester.element(find.byType(Scaffold).last),
+      ).color(AstryxColorToken.backgroundBody),
       const Color(0xFF131314),
     );
   });

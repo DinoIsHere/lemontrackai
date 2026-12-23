@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/theme/astryx_theme.dart';
+import 'providers/theme_provider.dart';
 import 'features/chat/presentation/chat_screen.dart';
 import 'features/home/presentation/home_screen.dart';
 import 'features/kanban/presentation/kanban_board_screen.dart';
@@ -21,14 +22,20 @@ class LemonApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final themeMode = ref.watch(themeModeProvider);
+    final astryxMode = switch (themeMode) {
+      ThemeMode.light => AstryxColorMode.light,
+      ThemeMode.dark => AstryxColorMode.dark,
+      ThemeMode.system => AstryxColorMode.system,
+    };
     return AstryxThemeProvider(
       theme: LemonTheme.theme,
-      mode: AstryxColorMode.dark,
+      mode: astryxMode,
       child: MaterialApp(
         title: 'Lemon Track',
         debugShowCheckedModeBanner: false,
-        themeMode: ThemeMode.dark,
-        theme: LemonTheme.materialDark(),
+        themeMode: themeMode,
+        theme: LemonTheme.materialLight(),
         darkTheme: LemonTheme.materialDark(),
         initialRoute: '/',
         routes: {

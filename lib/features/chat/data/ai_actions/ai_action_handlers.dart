@@ -96,6 +96,9 @@ enum _Domain { assignments, schedule, kanban, timeBlocks }
 
 Future<AiActionResult> _execAssignment(Ref ref, AiAction action) async {
   final repo = ref.read(assignmentRepositoryProvider);
+  // Mutations go through the link service so the linked schedule event and
+  // kanban card projections stay in sync, exactly like the app's own UI path.
+  final links = ref.read(assignmentLinkServiceProvider);
   final a = action.args;
   switch (action.action) {
     case 'create_assignment':
@@ -106,7 +109,7 @@ Future<AiActionResult> _execAssignment(Ref ref, AiAction action) async {
         return AiActionResult.err('Invalid status "${a['status']}"');
       }
       final reminderMinutes = a['reminderOffsetMinutes'];
-      final created = await repo.createAssignment(Assignment(
+      final created = await links.createAssignment(Assignment(
         id: '',
         title: a['title'] as String,
         subject: a['subject'] as String,
@@ -118,6 +121,8 @@ Future<AiActionResult> _execAssignment(Ref ref, AiAction action) async {
             : const Duration(days: 1),
       ));
       _invalidate(ref, _Domain.assignments);
+      _invalidate(ref, _Domain.schedule);
+      _invalidate(ref, _Domain.kanban);
       return AiActionResult.ok('Created assignment "${created.title}" due '
           '${created.dueDate.toIso8601String()}', data: {'id': created.id});
     case 'update_assignment':
@@ -135,17 +140,24 @@ Future<AiActionResult> _execAssignment(Ref ref, AiAction action) async {
         return AiActionResult.err('Invalid status "${a['status']}"');
       }
       final reminderMinutes = a['reminderOffsetMinutes'];
-      final updated = await repo.updateAssignment(existing.copyWith(
+      var updated = existing.copyWith(
         title: a['title'] as String?,
         subject: a['subject'] as String?,
-        notes: a['notes'] as String?,
         dueDate: due,
         status: status,
         reminderOffset: reminderMinutes is num
             ? Duration(minutes: reminderMinutes.toInt())
             : null,
-      ));
+      );
+      // copyWith's notes param uses an _unset sentinel: passing null wipes
+      // notes, so only touch notes when the model actually provided it.
+      if (a.containsKey('notes')) {
+        updated = updated.copyWith(notes: a['notes'] as String?);
+      }
+      await links.updateAssignment(updated);
       _invalidate(ref, _Domain.assignments);
+      _invalidate(ref, _Domain.schedule);
+      _invalidate(ref, _Domain.kanban);
       return AiActionResult.ok('Updated assignment "${updated.title}"');
     case 'delete_assignment':
       final all = await repo.getAllAssignments();
@@ -153,8 +165,10 @@ Future<AiActionResult> _execAssignment(Ref ref, AiAction action) async {
       if (existing == null) {
         return AiActionResult.err('No assignment with id "${a['id']}"');
       }
-      await repo.deleteAssignment(existing.id);
+      await links.deleteAssignment(existing.id);
       _invalidate(ref, _Domain.assignments);
+      _invalidate(ref, _Domain.schedule);
+      _invalidate(ref, _Domain.kanban);
       return AiActionResult.ok('Deleted assignment "${existing.title}"');
     case 'list_assignments':
       var list = await repo.getAllAssignments();

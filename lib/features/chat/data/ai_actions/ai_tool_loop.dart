@@ -101,23 +101,39 @@ class AiToolLoop {
         }
       }
 
-      final result = await execute(action);
-      if (nativeTools && resp.toolCallId != null) {
-        messages.add(resp.rawAssistantMessage ??
-            {'role': 'assistant', 'content': resp.text});
-        messages.add({
-          'role': 'tool',
-          'tool_call_id': resp.toolCallId,
-          'content': jsonEncode({
-            'ok': result.ok,
-            'message': result.message,
-            if (result.data != null) 'data': result.data,
-          }),
-        });
+      AiActionResult result;
+      try {
+        result = await execute(action);
+      } catch (e) {
+        result = AiActionResult.err('Action failed: $e');
+      }
+      if (nativeTools && resp.toolCallId != null &&
+          resp.rawAssistantMessage != null) {
+        // OpenAI contract: an assistant message with tool_calls must be
+        // followed by one role:'tool' message per tool_call id.
+        messages.add(resp.rawAssistantMessage!);
+        final calls =
+            (resp.rawAssistantMessage!['tool_calls'] as List?) ?? const [];
+        for (final call in calls) {
+          final id = (call as Map)['id']?.toString();
+          messages.add({
+            'role': 'tool',
+            'tool_call_id': id,
+            'content': id == resp.toolCallId
+                ? jsonEncode({
+                    'ok': result.ok,
+                    'message': result.message,
+                    if (result.data != null) 'data': result.data,
+                  })
+                : 'Skipped: only one action per message is supported.',
+          });
+        }
       } else {
+        final dataJson =
+            result.data != null ? '\n${jsonEncode(result.data)}' : '';
         _appendExchange(messages, resp,
             errorFor: null,
-            errorText: 'Action result: ${result.message}',
+            errorText: 'Action result: ${result.message}$dataJson',
             nativeTools: nativeTools);
       }
     }
@@ -132,10 +148,14 @@ class AiToolLoop {
     required String errorText,
     required bool nativeTools,
   }) {
-    if (nativeTools && resp.rawAssistantMessage != null) {
+    if (nativeTools &&
+        resp.toolCallId != null &&
+        resp.rawAssistantMessage != null) {
+      // Keep the OpenAI tool-message contract intact on error/decline paths.
       messages.add(resp.rawAssistantMessage!);
       messages.add({
-        'role': 'user',
+        'role': 'tool',
+        'tool_call_id': resp.toolCallId,
         'content': errorText,
       });
     } else {

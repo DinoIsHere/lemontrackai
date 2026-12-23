@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:lemontrackai/features/chat/data/ai_actions/ai_action.dart';
 import 'package:lemontrackai/features/chat/data/ai_actions/ai_action_handlers.dart';
+import 'package:lemontrackai/features/assignments/domain/assignment.dart';
 import 'package:lemontrackai/features/kanban/domain/kanban_card.dart';
 import 'package:lemontrackai/providers/repository_providers.dart';
 
@@ -119,5 +120,58 @@ void main() {
     );
     expect(result.ok, isTrue);
     expect(result.data, isEmpty);
+  });
+
+  test('update_assignment with only title preserves notes', () async {
+    setUpContainer();
+    final result = await executeAiAction(
+      ref,
+      const AiAction('create_assignment', {
+        'title': 'Original',
+        'subject': 'Math',
+        'dueDate': '2027-01-15T10:00:00.000',
+        'notes': 'bring lab coat',
+      }),
+    );
+    expect(result.ok, isTrue);
+    final repo = c.read(assignmentRepositoryProvider);
+    final created = (await repo.getAllAssignments()).single;
+
+    final update = await executeAiAction(
+      ref,
+      AiAction('update_assignment', {'id': created.id, 'title': 'New title'}),
+    );
+    expect(update.ok, isTrue);
+    final updated =
+        (await repo.getAllAssignments()).firstWhere((a) => a.id == created.id);
+    expect(updated.title, 'New title');
+    expect(updated.notes, 'bring lab coat');
+  });
+
+  test('delete_assignment also removes linked event and card', () async {
+    setUpContainer();
+    // Create via the link service exactly like the app's own controller does,
+    // so the linked schedule event + kanban card projections exist.
+    final links = c.read(assignmentLinkServiceProvider);
+    await links.createAssignment(Assignment(
+      id: '',
+      title: 'Biology lab report',
+      subject: 'Biology',
+      dueDate: DateTime.parse('2026-12-30T09:00:00.000'),
+    ));
+    final eventsBefore = await c.read(scheduleRepositoryProvider).getAllEvents();
+    final cardsBefore = await c.read(kanbanRepositoryProvider).getAllCards();
+    expect(eventsBefore, hasLength(1));
+    expect(cardsBefore, hasLength(1));
+    final created = (await c.read(assignmentRepositoryProvider).getAllAssignments()).single;
+
+    final result = await executeAiAction(
+      ref,
+      AiAction('delete_assignment', {'id': created.id}),
+    );
+    expect(result.ok, isTrue);
+    expect(await c.read(assignmentRepositoryProvider).getAllAssignments(), isEmpty);
+    expect(await c.read(scheduleRepositoryProvider).getAllEvents(), isEmpty);
+    expect(await c.read(kanbanRepositoryProvider).getAllCards(), isEmpty);
   });
 }

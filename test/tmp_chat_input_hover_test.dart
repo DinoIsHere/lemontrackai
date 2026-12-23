@@ -18,13 +18,13 @@ void main() {
     final key = GlobalKey();
     await tester.pumpWidget(
       AstryxThemeProvider(
-        theme: GeminiTheme.theme,
+        theme: LemonTheme.theme,
         mode: AstryxColorMode.dark,
         child: MaterialApp(
-          theme: GeminiTheme.materialDark(),
+          theme: LemonTheme.materialDark(),
           home: Scaffold(
             backgroundColor:
-                GeminiTheme.materialDark().scaffoldBackgroundColor,
+                LemonTheme.materialDark().scaffoldBackgroundColor,
             body: RepaintBoundary(
               key: key,
               child: ChatInputBar(

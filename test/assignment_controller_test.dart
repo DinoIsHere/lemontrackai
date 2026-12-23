@@ -36,6 +36,21 @@ class _RecordingScheduler implements AssignmentReminderScheduler {
   Future<void> requestPermission() async {}
 }
 
+class _ThrowingScheduler implements AssignmentReminderScheduler {
+  @override
+  Future<void> syncAll(List<Assignment> assignments) async {
+    throw Exception('scheduler unavailable');
+  }
+
+  @override
+  Future<void> cancelAll() async {
+    throw Exception('scheduler unavailable');
+  }
+
+  @override
+  Future<void> requestPermission() async {}
+}
+
 void main() {
   final due = DateTime(2026, 12, 26, 23, 59);
 
@@ -168,6 +183,22 @@ void main() {
     await controller.syncReminders();
     expect(scheduler.syncAllCalls, 0);
     expect(scheduler.cancelAllCalls, 1);
+  });
+
+  test('a failing scheduler does not hide assignments behind an error', () async {
+    final container = makeContainer(_ThrowingScheduler());
+    final controller = container.read(assignmentControllerProvider.notifier);
+    await controller.loadAll();
+    expect(container.read(assignmentControllerProvider).hasValue, isTrue);
+
+    await controller.createAssignment(
+      title: 'Lab report',
+      subject: 'Physics',
+      dueDate: due,
+    );
+    final state = container.read(assignmentControllerProvider);
+    expect(state.hasError, isFalse);
+    expect(state.valueOrNull, hasLength(1));
   });
 
   test('deleteAssignment removes the assignment and its projections', () async {

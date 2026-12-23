@@ -149,6 +149,19 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('long subjects truncate without overflow', (tester) async {
+    await container.read(assignmentLinkServiceProvider).createAssignment(
+          Assignment(
+            id: 'longsubject',
+            title: 'Quiz prep',
+            subject: 'Advanced Multivariable Calculus and Analytic Geometry',
+            dueDate: DateTime(2026, 12, 24, 20),
+          ),
+        );
+    await pumpScreen(tester);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('plan session opens a prefilled time block linked to the card', (
     tester,
   ) async {

@@ -90,14 +90,19 @@ class AssignmentController extends StateNotifier<AsyncValue<List<Assignment>>> {
     if (!mounted) return;
     final scheduler = _ref.read(assignmentReminderSchedulerProvider);
     final settings = _ref.read(notificationsProvider);
-    if (!settings.pushEnabled || !settings.remindersEnabled) {
-      await scheduler.cancelAll();
-      return;
+    try {
+      if (!settings.pushEnabled || !settings.remindersEnabled) {
+        await scheduler.cancelAll();
+        return;
+      }
+      final list =
+          state.valueOrNull ??
+          await _ref.read(assignmentRepositoryProvider).getAllAssignments();
+      await scheduler.syncAll(list);
+    } catch (_) {
+      // Reminders are best-effort: a notification failure must never hide the
+      // assignment list or fail a save.
     }
-    final list =
-        state.valueOrNull ??
-        await _ref.read(assignmentRepositoryProvider).getAllAssignments();
-    await scheduler.syncAll(list);
   }
 
   Future<void> _afterMutation() async {

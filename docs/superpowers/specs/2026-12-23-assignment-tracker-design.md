@@ -1,7 +1,7 @@
 # Assignment Tracker with Reminders and Cross-Feature Sync — Design
 
 Date: 2026-12-23
-Status: Draft — awaiting user approval
+Status: Approved by user (chat, 2026-12-23)
 Approach chosen: B (first-class Assignment slice with linked projections)
 
 ## Intent and why
@@ -287,11 +287,11 @@ repositories.
     (offset zero) and overdue items both light up the reminder highlight
     while pending.
 
-## Open question for the user
+## Resolved question
 
-- Is Phase 2 (OS local notifications) in scope for the upcoming plan, or
-  should the plan cover Phase 1 only and Phase 2 be decided/planned
-  separately? Pending answer.
+- Phase 2 (OS local notifications) is in scope: the user approved the whole
+  design with "just go for it ... until it is done and robust", so both
+  phases are implemented in one plan.
 
 ## What's left to the builder
 
